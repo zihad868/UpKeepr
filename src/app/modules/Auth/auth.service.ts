@@ -56,7 +56,12 @@ const loginUser = async (payload: { email: string; password: string }) => {
     config.jwt.expires_in as string
   );
 
-  return { token: accessToken };
+  return {
+      token: accessToken,    
+      role: userData.role,
+      isVerified: userData.isVerified,
+  
+   };
 };
 
 // get user profile
