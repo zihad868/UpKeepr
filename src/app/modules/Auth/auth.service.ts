@@ -142,7 +142,10 @@ const verifyOtp = async (payload: { email: string; otp: number }) => {
   );
   return {
     message: "OTP verified successfully.",
-    token: accessToken,
+    data: {
+      role: userData.role,
+      isVerified: userData.isVerified,
+      token:accessToken},
   };
 };
 
