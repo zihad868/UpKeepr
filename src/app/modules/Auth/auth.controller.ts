@@ -47,7 +47,7 @@ const verifyOtp = catchAsync(async (req: Request, res: Response) => {
   sendResponse(res, {
     statusCode: httpStatus.OK,
     message: result.message,
-    data: { token: result.token },
+    data: result.data,
   });
 });
 // change password
