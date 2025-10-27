@@ -1,0 +1,36 @@
+import express from "express";
+import validateRequest from "../../middlewares/validateRequest";
+import auth from "../../middlewares/auth";
+import { UserRole } from "@prisma/client";
+import { userController } from "./user.controller";
+import { upload } from "../../utils/multer";
+
+const router = express.Router();
+
+// *!register user
+router.post(
+  "/register",
+  upload.fields([
+    { name: "profileImage", maxCount: 1 },
+    { name: "signatureImage", maxCount: 1 },
+  ]),
+  userController.createUser
+);
+// *!get all  user
+router.get("/", userController.getUsers);
+
+// *!profile user
+router.put(
+  "/profile",
+  auth(UserRole.SUPER_ADMIN, UserRole.MANAGER, UserRole.PROFESSIONAL),
+  userController.updateProfile
+);
+
+// *!update  user
+router.put(
+  "/:id",
+  auth(UserRole.SUPER_ADMIN, UserRole.MANAGER, UserRole.PROFESSIONAL),
+  userController.updateUser
+);
+
+export const userRoutes = router;

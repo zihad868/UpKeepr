@@ -1,0 +1,85 @@
+import httpStatus from "http-status";
+import catchAsync from "../../../shared/catchAsync";
+import sendResponse from "../../../shared/sendResponse";
+import { userService } from "./user.services";
+import { Request, Response } from "express";
+import pick from "../../../shared/pick";
+import { userFilterableFields } from "./user.costant";
+import { UploadServices } from "../Upload/upload.service";
+
+const createUser = catchAsync(async (req: Request, res: Response) => {
+  const files = req.files as Record<string, Express.Multer.File[]>;
+
+  let profileImageUrl: string | undefined;
+  let signatureUrl: string | undefined;
+
+  // Upload profile image if provided
+  if (files?.profileImage && files.profileImage[0]) {
+    profileImageUrl = await UploadServices.uploadFile(files.profileImage[0]);
+  }
+
+  // Upload signature if provided
+  if (files?.signature && files.signature[0]) {
+    signatureUrl = await UploadServices.uploadFile(files.signature[0]);
+  }
+
+  const parsedData = req.body.data ? JSON.parse(req.body.data) : req.body;
+
+  const data = {
+    ...parsedData,
+    ...(profileImageUrl && { profileImage: profileImageUrl }),
+    ...(signatureUrl && { signature: signatureUrl }),
+  };
+
+
+
+  const result = await userService.createUserIntoDb(data);
+
+  sendResponse(res, {
+    statusCode: httpStatus.CREATED,
+    message:
+      "User created successfully! An OTP has been sent to your email address. Please verify your email to activate your account.",
+    data: result,
+  });
+});
+// get all user form db
+const getUsers = catchAsync(async (req: Request, res: Response) => {
+  const result = await userService.getUsersFromDb(req.query);
+  sendResponse(res, {
+    statusCode: httpStatus.OK,
+    message: "Users retrieve successfully!",
+    data: result,
+  });
+});
+
+// get all user form db
+const updateProfile = catchAsync(
+  async (req: Request & { user?: any }, res: Response) => {
+    const user = req?.user;
+
+    const result = await userService.updateProfile(user, req.body);
+    sendResponse(res, {
+      statusCode: httpStatus.OK,
+      message: "Profile updated successfully!",
+      data: result,
+    });
+  }
+);
+
+// *! update user role and account status
+const updateUser = catchAsync(async (req: Request, res: Response) => {
+  const id = req.params.id;
+  const result = await userService.updateUserIntoDb(req.body, id);
+  sendResponse(res, {
+    statusCode: httpStatus.OK,
+    message: "User updated successfully!",
+    data: result,
+  });
+});
+
+export const userController = {
+  createUser,
+  getUsers,
+  updateProfile,
+  updateUser,
+};
