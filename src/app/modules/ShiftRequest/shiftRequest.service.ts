@@ -1,6 +1,7 @@
-import { ShiftRequest } from "@prisma/client";
+import { ShiftRequest, ShiftRequestStatus, ShiftStatus } from "@prisma/client";
 import prisma from "../../../shared/prisma";
 import ApiError from "../../../errors/ApiErrors"
+import httpStatus from "http-status";
 
 const createShiftRequest = async (payload: ShiftRequest) => {
   const shiftRequest = await prisma.shiftRequest.create({
@@ -83,10 +84,101 @@ const deleteShiftRequest = async (id: string) => {
   return shiftRequest;
 };
 
+const approveShiftRequest = async (
+  requestId: string,
+  action: "APPROVE" | "REJECT",
+  adminId: string
+) => {
+  return await prisma.$transaction(async (tx) => {
+    // 1. Get the request with shift details
+    const request = await tx.shiftRequest.findUnique({
+      where: { id: requestId },
+      include: { shift: true },
+    });
+
+    if (!request) {
+      throw new ApiError(httpStatus.NOT_FOUND, "Shift request not found");
+    }
+
+    if (request.status !== ShiftRequestStatus.PENDING) {
+      throw new ApiError(
+        httpStatus.BAD_REQUEST,
+        "This request is already processed"
+      );
+    }
+
+    const shift = request.shift;
+
+    // 2. Handle APPROVE
+    if (action === "APPROVE") {
+      // Check if slots are available
+      if (shift.filledSlots >= shift.maxSlots) {
+        throw new ApiError(
+          httpStatus.BAD_REQUEST,
+          "No slots available for this shift"
+        );
+      }
+
+      // Update shift: assign user + increment filled slots
+      await tx.shift.update({
+        where: { id: shift.id },
+        data: {
+          assignedToId: request.userId,
+          filledSlots: { increment: 1 },
+          status:
+            shift.filledSlots + 1 >= shift.maxSlots
+              ? ShiftStatus.FILLED
+              : shift.status,
+        },
+      });
+
+      // Update request
+      await tx.shiftRequest.update({
+        where: { id: requestId },
+        data: {
+          status: ShiftRequestStatus.APPROVED,
+          respondedAt: new Date(),
+        },
+      });
+
+      return {
+        message: "Shift request approved successfully",
+        data: {
+          requestId,
+          status: ShiftRequestStatus.APPROVED,
+          assignedTo: request.userId,
+        },
+      };
+    }
+
+    // 3. Handle REJECT
+    if (action === "REJECT") {
+      await tx.shiftRequest.update({
+        where: { id: requestId },
+        data: {
+          status: ShiftRequestStatus.REJECTED,
+          respondedAt: new Date(),
+        },
+      });
+
+      return {
+        message: "Shift request rejected",
+        data: { requestId, status: ShiftRequestStatus.REJECTED },
+      };
+    }
+
+    throw new ApiError(
+      httpStatus.BAD_REQUEST,
+      "Invalid action. Use APPROVE or REJECT"
+    );
+  });
+};
+
 export const ShiftRequestServices = {
   createShiftRequest,
   getAllShiftRequests,
   getSingleShiftRequest,
   updateShiftRequest,
   deleteShiftRequest,
+  approveShiftRequest,
 };

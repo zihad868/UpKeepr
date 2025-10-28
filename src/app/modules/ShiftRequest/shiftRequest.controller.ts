@@ -1,15 +1,27 @@
+import httpStatus from "http-status"
 import catchAsync from "../../../shared/catchAsync"
 import sendResponse from "../../../shared/sendResponse"
 import { ShiftRequestServices } from "./shiftRequest.service"
+import { jwtHelpers } from "../../../helpers/jwtHelpers"
+import config from "../../../config"
 
 const createShiftRequest = catchAsync(async (req, res) => {
-  const shiftRequest = await ShiftRequestServices.createShiftRequest(req.body)
+  const userId = req.user.id;
+
+
+  const payload = {
+    ...req.body,
+    userId,
+  }
+
+
+  const shiftRequest = await ShiftRequestServices.createShiftRequest(payload)
 
   sendResponse(res, {
     statusCode: 200,
     message: "ShiftRequest created successfully",
     data: shiftRequest,
-  })
+  });
 })
 
 const getAllShiftRequests = catchAsync(async (req, res) => {
@@ -52,10 +64,30 @@ const deleteShiftRequest = catchAsync(async (req, res) => {
   })
 })
 
+
+const approveShiftRequest = catchAsync(async (req, res) => {
+  const { requestId } = req.params;
+  const { action } = req.body; // "APPROVE" or "REJECT"
+  const adminId = req.user.id;
+
+  const result = await ShiftRequestServices.approveShiftRequest(
+    requestId,
+    action,
+    adminId
+  );
+
+  sendResponse(res, {
+    statusCode: httpStatus.OK,
+    message: result.message,
+    data: result.data,
+  });
+});
+
 export const ShiftRequestControllers = {
   createShiftRequest,
   getAllShiftRequests,
   getSingleShiftRequest,
   updateShiftRequest,
   deleteShiftRequest,
+  approveShiftRequest,
 }

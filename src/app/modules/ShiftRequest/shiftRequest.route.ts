@@ -10,5 +10,10 @@ router.get('/', ShiftRequestControllers.getAllShiftRequests);
 router.get('/:id', ShiftRequestControllers.getSingleShiftRequest);
 router.patch('/:id', auth(), ShiftRequestControllers.updateShiftRequest);
 router.delete('/:id', auth(), ShiftRequestControllers.deleteShiftRequest);
+router.post(
+  "/:requestId/approve",
+  auth(UserRole.SUPER_ADMIN, UserRole.MANAGER),
+  ShiftRequestControllers.approveShiftRequest
+);
 
 export const ShiftRequestRoutes = router;
