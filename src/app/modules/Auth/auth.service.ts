@@ -8,6 +8,7 @@ import { UserStatus } from "@prisma/client"
 import httpStatus from "http-status"
 import { sendEmail } from "../../utils/sendEmail"
 import { userService } from "../User/user.services"
+import { html } from "../../utils/emailverification"
 
 // user login
 const loginUser = async (payload: { email: string; password: string }) => {
@@ -190,46 +191,98 @@ const changePassword = async (
   return { message: "Password changed successfully" }
 }
 
+// ---------- 1. Request OTP for password reset ----------
 const forgotPassword = async (payload: { email: string }) => {
-  const userData = await prisma.user.findUniqueOrThrow({
-    where: {
-      email: payload.email,
+  const user = await prisma.user.findUniqueOrThrow({
+    where: { email: payload.email },
+  });
+
+  // Generate a fresh OTP
+  const otp = Math.floor(100000 + Math.random() * 900000); // 6-digit
+
+  // Store OTP + expiry (15 min)
+  await prisma.user.update({
+    where: { email: payload.email },
+    data: {
+      otp,
+      expiresAt: new Date(Date.now() + 15 * 60 * 1000),
     },
-  })
+  });
 
-  const resetPassToken = jwtHelpers.generateToken(
-    { email: userData.email, role: userData.role, id: userData.id },
-    config.jwt.reset_pass_secret as Secret,
-    config.jwt.reset_pass_token_expires_in as string
-  )
-
-  const resetPassLink =
-    config.reset_pass_link + `?userId=${userData.id}&token=${resetPassToken}`
-
+  // Send OTP email (reuse the same HTML you use for sign-up)
   await sendEmail(
-    userData.email,
-    "Reset Your Password",
-    `
-     <div style="font-family: Arial, sans-serif; line-height: 1.6;">
-          <p>Dear ${userData.name},</p>
-          
-          <p>We received a request to reset your password. Click the button below to reset your password:</p>
-          
-          <a href="${resetPassLink}" style="text-decoration: none;">
-            <button style="background-color: #007BFF; color: white; padding: 10px 20px; border: none; border-radius: 5px; font-size: 16px; cursor: pointer;">
-              Reset Password
-            </button>
-          </a>
-          
-          <p>If you did not request a password reset, please ignore this email or contact support if you have any concerns.</p>
-          
-          <p>Thank you</p>
-</div>
+    "Password Reset – Verify OTP",
+    user.email,
+    html(otp) 
+  );
 
-      `
-  )
-  return { message: "Reset password link sent via your email successfully" }
-}
+  return { message: "OTP sent to your email. Please verify to continue." };
+};
+
+// ---------- 2. Verify the OTP ----------
+const verifyResetOtp = async (payload: { email: string; otp: number }) => {
+  const user = await prisma.user.findUniqueOrThrow({
+    where: { email: payload.email },
+  });
+
+  // OTP missing / expired
+  if (!user.otp || !user.expiresAt) {
+    throw new ApiError(httpStatus.BAD_REQUEST, "No OTP request found.");
+  }
+
+  const now = new Date();
+  if (user.otp !== payload.otp || now > user.expiresAt) {
+    // Clear stale OTP
+    await prisma.user.update({
+      where: { email: payload.email },
+      data: { otp: null, expiresAt: null },
+    });
+    throw new ApiError(httpStatus.BAD_REQUEST, "Invalid or expired OTP.");
+  }
+
+  // OTP is valid → clear it (so it can't be reused)
+  await prisma.user.update({
+    where: { email: payload.email },
+    data: { otp: null, expiresAt: null },
+  });
+
+  // Issue a **short-lived** JWT that will be required for the next step
+  const resetToken = jwtHelpers.generateToken(
+    { id: user.id, email: user.email, purpose: "password-reset" },
+    config.jwt.reset_pass_secret as Secret,
+    "10m" // 10 minutes – enough to set new password
+  );
+
+  return {
+    message: "OTP verified. You may now set a new password.",
+    resetToken,
+  };
+};
+
+// ---------- 3. Set new password (after OTP verified) ----------
+const setNewPassword = async (token: string, payload: { password: string }) => {
+  // Verify the short-lived reset token
+  const decoded = jwtHelpers.verifyToken(token, config.jwt.reset_pass_secret as Secret);
+
+  if (!decoded || decoded.purpose !== "password-reset") {
+    throw new ApiError(httpStatus.FORBIDDEN, "Invalid reset token.");
+  }
+
+  const user = await prisma.user.findUniqueOrThrow({
+    where: { id: decoded.id },
+  });
+
+  // Hash new password
+  const hashed = await bcrypt.hash(payload.password, Number(config.bcrypt_salt_rounds) || 12);
+
+  // Update DB
+  await prisma.user.update({
+    where: { id: user.id },
+    data: { password: hashed },
+  });
+
+  return { message: "Password reset successfully." };
+};
 
 // reset password
 const resetPassword = async (token: string, payload: { password: string }) => {
@@ -267,6 +320,8 @@ export const AuthServices = {
   loginUser,
   getMyProfile,
   verifyOtp,
+  verifyResetOtp,
+  setNewPassword,
   changePassword,
   forgotPassword,
   resetPassword,

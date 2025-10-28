@@ -68,18 +68,52 @@ const changePassword = catchAsync(async (req: Request, res: Response) => {
 });
 
 
-// forgot password
+// ──────────────────────────────────────────────────────────────
+// NEW: Forgot Password → Send OTP
+// ──────────────────────────────────────────────────────────────
 const forgotPassword = catchAsync(async (req: Request, res: Response) => {
-
-  await AuthServices.forgotPassword(req.body);
-
+  const result = await AuthServices.forgotPassword(req.body);
   sendResponse(res, {
-      statusCode: httpStatus.OK,
-      message: "Check your email!",
-      data: null
-  })
+    statusCode: httpStatus.OK,
+    message: result.message,
+    data: null,
+  });
 });
 
+// ──────────────────────────────────────────────────────────────
+// NEW: Verify Reset OTP
+// ──────────────────────────────────────────────────────────────
+const verifyResetOtp = catchAsync(async (req: Request, res: Response) => {
+  const result = await AuthServices.verifyResetOtp(req.body);
+  sendResponse(res, {
+    statusCode: httpStatus.OK,
+    message: result.message,
+    data: { resetToken: result.resetToken },
+  });
+});
+
+// ──────────────────────────────────────────────────────────────
+// NEW: Set New Password (after OTP verified)
+// ──────────────────────────────────────────────────────────────
+const setNewPassword = catchAsync(async (req: Request, res: Response) => {
+  const token = req.body.resetToken || req.headers.authorization?.split(" ")[1] || "";
+  const { password } = req.body;
+
+  if (!token) {
+    return sendResponse(res, {
+      statusCode: httpStatus.BAD_REQUEST,
+      message: "Reset token is required",
+      data: null,
+    });
+  }
+
+  const result = await AuthServices.setNewPassword(token, { password });
+  sendResponse(res, {
+    statusCode: httpStatus.OK,
+    message: result.message,
+    data: null,
+  });
+});
 const resetPassword = catchAsync(async (req: Request, res: Response) => {
 
   const token = req.headers.authorization || "";
@@ -102,5 +136,8 @@ export const AuthController = {
   verifyOtp,
   changePassword,
   forgotPassword,
-  resetPassword
+  resetPassword,
+  verifyResetOtp,
+  setNewPassword
+  
 };

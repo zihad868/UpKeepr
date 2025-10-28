@@ -34,10 +34,9 @@ router.put(
 
 
 
-router.post(
-  '/forgot-password',
-  AuthController.forgotPassword
-);
+router.post("/forgot-password", AuthController.forgotPassword);
+router.post("/verify-reset-otp", AuthController.verifyResetOtp);
+router.post("/set-new-password", AuthController.setNewPassword);
 
 router.post(
   '/reset-password',

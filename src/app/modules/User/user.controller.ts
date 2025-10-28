@@ -19,8 +19,8 @@ const createUser = catchAsync(async (req: Request, res: Response) => {
   }
 
   // Upload signature if provided
-  if (files?.signature && files.signature[0]) {
-    signatureUrl = await UploadServices.uploadFile(files.signature[0]);
+  if (files?.signatureImage && files.signatureImage[0]) {
+    signatureUrl = await UploadServices.uploadFile(files.signatureImage[0]);
   }
 
   const parsedData = req.body.data ? JSON.parse(req.body.data) : req.body;
