@@ -315,6 +315,56 @@ const resetPassword = async (token: string, payload: { password: string }) => {
   })
   return { message: "Password reset successfully" }
 }
+const resendOtp = async (email: string) => {
+  const user = await prisma.user.findUnique({
+    where: { email },
+  });
+
+  if (!user) {
+    throw new ApiError(httpStatus.NOT_FOUND, "User not found");
+  }
+
+  // Check if user is already verified
+  if (user.isVerified) {
+    throw new ApiError(httpStatus.BAD_REQUEST, "User is already verified");
+  }
+
+  // Regenerate OTP
+  const newOtp = Math.floor(100000 + Math.random() * 900000);
+
+  // Update OTP and expiry time in the database
+  const updatedUser = await prisma.user.update({
+    where: { email },
+    data: {
+      otp: newOtp,
+      expiresAt: new Date(Date.now() + 15 * 60 * 1000), // 15 minutes
+    },
+  });
+
+  if (!updatedUser) {
+    throw new ApiError(
+      httpStatus.INTERNAL_SERVER_ERROR,
+      "Failed to update OTP"
+    );
+  }
+
+  // Send OTP email
+  try {
+    await sendEmail(
+      "Verify Your Email Address",
+      updatedUser.email,
+      html(newOtp)
+    );
+  } catch (emailError) {
+    console.error("Failed to send OTP email:", emailError);
+    throw new ApiError(
+      httpStatus.INTERNAL_SERVER_ERROR,
+      "Failed to send OTP email"
+    );
+  }
+
+  return { message: "OTP has been resent to your email" };
+};
 
 export const AuthServices = {
   loginUser,
@@ -325,4 +375,5 @@ export const AuthServices = {
   changePassword,
   forgotPassword,
   resetPassword,
+  resendOtp
 }
