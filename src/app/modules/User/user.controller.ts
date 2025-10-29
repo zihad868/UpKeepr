@@ -109,10 +109,22 @@ const professionalStats = catchAsync(async (req: Request, res: Response) => {
   });
 });
 
+const managerStats = catchAsync(async (req: Request, res: Response) => {
+  const id = req.user.id;
+
+  const result = await userService.managerStats(id);
+  sendResponse(res, {
+    statusCode: httpStatus.OK,
+    message: "Manager stats retrieved successfully!",
+    data: result,
+  });
+});
+
 export const userController = {
   createUser,
   getUsers,
   updateProfile,
   updateUser,
   professionalStats,
+  managerStats,
 };

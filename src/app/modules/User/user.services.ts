@@ -336,6 +336,21 @@ const professionalStats = async (userId: string) => {
   return { totalApplied, totakBoked, worked };
 };
 
+const managerStats = async (userId: string) => {
+  const shiftCount = await prisma.shift.count({
+    where: {
+      createdById: userId,
+    },
+  });
+
+  const totalEmployees = await prisma.user.count({
+    where: {
+      role: "PROFESSIONAL",
+    },
+  });
+
+  return { shiftCount, totalEmployees };
+};
 export const userService = {
   createUserIntoDb,
   getUsersFromDb,
@@ -343,4 +358,5 @@ export const userService = {
   updateUserIntoDb,
   resendOtp,
   professionalStats,
+  managerStats,
 };

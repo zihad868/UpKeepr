@@ -20,6 +20,12 @@ router.post(
 router.get("/", userController.getUsers);
 
 router.get(
+  "/manager-stats",
+  auth(UserRole.MANAGER),
+  userController.managerStats
+);
+
+router.get(
   "/professional-stats",
   auth(UserRole.PROFESSIONAL),
   userController.professionalStats
