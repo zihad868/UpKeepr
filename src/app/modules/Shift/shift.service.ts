@@ -67,6 +67,7 @@ const getSingleShift = async (id: string) => {
       status: true,
       maxSlots: true,
       filledSlots: true,
+      moneyPaid: true,
       createdById: true,
       assignedToId: true,
       createdAt: true,
