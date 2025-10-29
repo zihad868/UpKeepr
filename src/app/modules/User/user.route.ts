@@ -19,6 +19,12 @@ router.post(
 // *!get all  user
 router.get("/", userController.getUsers);
 
+router.get(
+  "/professional-stats",
+  auth(UserRole.PROFESSIONAL),
+  userController.professionalStats
+);
+
 // *! update
 // *!update profile user
 router.patch(

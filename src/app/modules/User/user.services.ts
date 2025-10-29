@@ -307,10 +307,40 @@ const resendOtp = async (email: string) => {
   return { message: "OTP has been resent to your email" };
 };
 
+const professionalStats = async (userId: string) => {
+  const totalApplied = await prisma.shiftRequest.count({
+    where: {
+      userId,
+    },
+  });
+
+  const totakBoked = await prisma.shiftRequest.count({
+    where: {
+      userId,
+      status: "APPROVED",
+    },
+  });
+
+  const worked = await prisma.shiftRequest.count({
+    where: {
+      userId,
+      status: "APPROVED",
+      shift: {
+        startTime: {
+          lt: new Date(),
+        },
+      },
+    },
+  });
+
+  return { totalApplied, totakBoked, worked };
+};
+
 export const userService = {
   createUserIntoDb,
   getUsersFromDb,
   updateProfile,
   updateUserIntoDb,
   resendOtp,
+  professionalStats,
 };
