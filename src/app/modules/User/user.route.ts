@@ -19,7 +19,8 @@ router.post(
 // *!get all  user
 router.get("/", userController.getUsers);
 
-// *!profile user
+// *! update
+// *!update profile user
 router.patch(
   "/update-profile",
   upload.fields([
