@@ -170,37 +170,39 @@ const getUsersFromDb = async (query: any) => {
 };
 
 // update profile by user won profile uisng token or email and id
-const updateProfile = async (user: IUser, payload: User) => {
-  const userInfo = await prisma.user.findUnique({
-    where: {
-      email: user.email,
-      id: user.id,
-    },
-  });
-
-  if (!userInfo) {
-    throw new ApiError(404, "User not found");
-  }
-
+const updateProfile = async (userId: string, payload: User) => {
   // Update the user profile with the new information
   const result = await prisma.user.update({
     where: {
-      email: userInfo.email,
+      id: userId,
     },
     data: {
-      name: payload.name || userInfo.name,
-      email: payload.email || userInfo.email,
-      profileImage: payload.profileImage || userInfo.profileImage,
-      phoneNumber: payload.phoneNumber || userInfo.phoneNumber,
+      ...(payload.name && { name: payload.name }),
+      ...(payload.profileImage && { profileImage: payload.profileImage }),
+      ...(payload.phoneNumber && { phoneNumber: payload.phoneNumber }),
+      ...(payload.designation && { designation: payload.designation }),
+      ...(payload.experience && { experience: payload.experience }),
+      ...(payload.department && { department: payload.department }),
+      ...(payload.joiningDate && { joiningDate: payload.joiningDate }),
+      ...(payload.workLocation && { workLocation: payload.workLocation }),
+      ...(payload.employmentType && { employmentType: payload.employmentType }),
+      ...(payload.joiningDate && { joiningDate: payload.joiningDate }),
+      ...(payload.leavingDate && { leavingDate: payload.leavingDate }),
+      ...(payload.address && { address: payload.address }),
     },
     select: {
       id: true,
       name: true,
-
-      email: true,
       profileImage: true,
       phoneNumber: true,
-      createdAt: true,
+      designation: true,
+      experience: true,
+      department: true,
+      joiningDate: true,
+      workLocation: true,
+      employmentType: true,
+      leavingDate: true,
+      address: true,
       updatedAt: true,
     },
   });

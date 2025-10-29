@@ -31,8 +31,6 @@ const createUser = catchAsync(async (req: Request, res: Response) => {
     ...(signatureUrl && { signature: signatureUrl }),
   };
 
-
-
   const result = await userService.createUserIntoDb(data);
 
   sendResponse(res, {
@@ -55,9 +53,31 @@ const getUsers = catchAsync(async (req: Request, res: Response) => {
 // get all user form db
 const updateProfile = catchAsync(
   async (req: Request & { user?: any }, res: Response) => {
-    const user = req?.user;
+    const files = req.files as Record<string, Express.Multer.File[]>;
+    const userId = req?.user.id;
 
-    const result = await userService.updateProfile(user, req.body);
+    let profileImageUrl: string | undefined;
+    let signatureUrl: string | undefined;
+
+    // Upload profile image if provided
+    if (files?.profileImage && files.profileImage[0]) {
+      profileImageUrl = await UploadServices.uploadFile(files.profileImage[0]);
+    }
+
+    // Upload signature if provided
+    if (files?.signatureImage && files.signatureImage[0]) {
+      signatureUrl = await UploadServices.uploadFile(files.signatureImage[0]);
+    }
+
+    const parsedData = req.body.data ? JSON.parse(req.body.data) : req.body;
+
+    const data = {
+      ...parsedData,
+      ...(profileImageUrl && { profileImage: profileImageUrl }),
+      ...(signatureUrl && { signature: signatureUrl }),
+    };
+
+    const result = await userService.updateProfile(userId, data);
     sendResponse(res, {
       statusCode: httpStatus.OK,
       message: "Profile updated successfully!",
@@ -68,7 +88,8 @@ const updateProfile = catchAsync(
 
 // *! update user role and account status
 const updateUser = catchAsync(async (req: Request, res: Response) => {
-  const id = req.params.id;
+  const id = req.user.id;
+
   const result = await userService.updateUserIntoDb(req.body, id);
   sendResponse(res, {
     statusCode: httpStatus.OK,

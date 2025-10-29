@@ -21,14 +21,14 @@ router.get("/", userController.getUsers);
 
 // *!profile user
 router.put(
-  "/profile",
+  "/update-profile",
   auth(UserRole.SUPER_ADMIN, UserRole.MANAGER, UserRole.PROFESSIONAL),
   userController.updateProfile
 );
 
 // *!update  user
 router.put(
-  "/:id",
+  "/:idz",
   auth(UserRole.SUPER_ADMIN, UserRole.MANAGER, UserRole.PROFESSIONAL),
   userController.updateUser
 );

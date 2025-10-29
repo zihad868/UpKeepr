@@ -21,7 +21,7 @@ model User {
   experience     String?
   joiningDate    DateTime?
   leavingDate    DateTime?
-  worlLocation   String?
+  workLocation   String?
   employmentType String?
   address         String?   
   staffCode      String?
