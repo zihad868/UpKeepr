@@ -20,8 +20,12 @@ router.post(
 router.get("/", userController.getUsers);
 
 // *!profile user
-router.put(
+router.patch(
   "/update-profile",
+  upload.fields([
+    { name: "profileImage", maxCount: 1 },
+    { name: "signatureImage", maxCount: 1 },
+  ]),
   auth(UserRole.SUPER_ADMIN, UserRole.MANAGER, UserRole.PROFESSIONAL),
   userController.updateProfile
 );

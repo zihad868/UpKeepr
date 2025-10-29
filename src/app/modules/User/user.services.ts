@@ -171,6 +171,8 @@ const getUsersFromDb = async (query: any) => {
 
 // update profile by user won profile uisng token or email and id
 const updateProfile = async (userId: string, payload: User) => {
+  console.log(userId);
+  console.log(payload);
   // Update the user profile with the new information
   const result = await prisma.user.update({
     where: {
@@ -189,11 +191,13 @@ const updateProfile = async (userId: string, payload: User) => {
       ...(payload.joiningDate && { joiningDate: payload.joiningDate }),
       ...(payload.leavingDate && { leavingDate: payload.leavingDate }),
       ...(payload.address && { address: payload.address }),
+      ...(payload.signature && { signature: payload.signature }),
     },
     select: {
       id: true,
       name: true,
       profileImage: true,
+      signature: true,
       phoneNumber: true,
       designation: true,
       experience: true,
