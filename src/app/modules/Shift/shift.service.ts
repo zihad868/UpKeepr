@@ -1,6 +1,6 @@
 import { Shift } from "@prisma/client";
 import prisma from "../../../shared/prisma";
-import ApiError from "../../../errors/ApiErrors"
+import ApiError from "../../../errors/ApiErrors";
 
 const createShift = async (payload: Shift) => {
   // Check if the user exists
@@ -32,6 +32,9 @@ const getAllShifts = async (query: any) => {
 
   const shifts = await prisma.shift.findMany({
     where: whereConditions,
+    orderBy: {
+      createdAt: "desc",
+    },
     skip,
     take,
   });
@@ -65,7 +68,7 @@ const getSingleShift = async (id: string) => {
       maxSlots: true,
       filledSlots: true,
       createdById: true,
-      assignedToId: true,            
+      assignedToId: true,
       createdAt: true,
       updatedAt: true,
       requests: {
@@ -76,10 +79,9 @@ const getSingleShift = async (id: string) => {
               name: true,
               email: true,
               profileImage: true,
-             
-            }
-          }
-        }
+            },
+          },
+        },
       },
     },
   });
