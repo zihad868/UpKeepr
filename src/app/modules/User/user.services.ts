@@ -1,15 +1,15 @@
-import prisma from "../../../shared/prisma"
-import ApiError from "../../../errors/ApiErrors"
-import { IUser, IUserFilterRequest } from "./user.interface"
-import * as bcrypt from "bcrypt"
-import { IPaginationOptions } from "../../../interfaces/paginations"
-import { paginationHelper } from "../../../helpers/paginationHelper"
-import { Prisma, User, UserRole, UserStatus } from "@prisma/client"
-import { userSearchAbleFields } from "./user.costant"
-import config from "../../../config"
-import httpStatus from "http-status"
-import { sendEmail } from "../../utils/sendEmail"
-import { html } from "../../utils/emailverification"
+import prisma from "../../../shared/prisma";
+import ApiError from "../../../errors/ApiErrors";
+import { IUser, IUserFilterRequest } from "./user.interface";
+import * as bcrypt from "bcrypt";
+import { IPaginationOptions } from "../../../interfaces/paginations";
+import { paginationHelper } from "../../../helpers/paginationHelper";
+import { Prisma, User, UserRole, UserStatus } from "@prisma/client";
+import { userSearchAbleFields } from "./user.costant";
+import config from "../../../config";
+import httpStatus from "http-status";
+import { sendEmail } from "../../utils/sendEmail";
+import { html } from "../../utils/emailverification";
 
 // Create a new user in the database.
 const createUserIntoDb = async (payload: Partial<User>) => {
@@ -75,6 +75,7 @@ const createUserIntoDb = async (payload: Partial<User>) => {
         company: payload.company,
         branch: payload.branch,
         experience: payload.experience,
+        department: payload.department,
         address: payload.address,
         staffCode: payload.staffCode,
         signature: payload.signature,
@@ -138,16 +139,16 @@ const createUserIntoDb = async (payload: Partial<User>) => {
 };
 // reterive all users from the database also searcing anf filetering
 const getUsersFromDb = async (query: any) => {
-  const { page = 1, limit = 10 } = query
+  const { page = 1, limit = 10 } = query;
 
-  const skip = (Number(page) - 1) * Number(limit)
-  const take = Number(limit)
+  const skip = (Number(page) - 1) * Number(limit);
+  const take = Number(limit);
 
-  const whereConditions: any = {}
+  const whereConditions: any = {};
 
   const totalUsers = await prisma.user.count({
     where: whereConditions,
-  })
+  });
 
   const users = await prisma.user.findMany({
     where: whereConditions,
@@ -156,7 +157,7 @@ const getUsersFromDb = async (query: any) => {
     orderBy: {
       createdAt: "desc",
     },
-  })
+  });
 
   return {
     meta: {
@@ -165,8 +166,8 @@ const getUsersFromDb = async (query: any) => {
       total: totalUsers,
     },
     data: users,
-  }
-}
+  };
+};
 
 // update profile by user won profile uisng token or email and id
 const updateProfile = async (user: IUser, payload: User) => {
@@ -175,10 +176,10 @@ const updateProfile = async (user: IUser, payload: User) => {
       email: user.email,
       id: user.id,
     },
-  })
+  });
 
   if (!userInfo) {
-    throw new ApiError(404, "User not found")
+    throw new ApiError(404, "User not found");
   }
 
   // Update the user profile with the new information
@@ -202,16 +203,16 @@ const updateProfile = async (user: IUser, payload: User) => {
       createdAt: true,
       updatedAt: true,
     },
-  })
+  });
 
   if (!result)
     throw new ApiError(
       httpStatus.INTERNAL_SERVER_ERROR,
       "Failed to update user profile"
-    )
+    );
 
-  return result
-}
+  return result;
+};
 
 // update user data into database by id fir admin
 const updateUserIntoDb = async (payload: IUser, id: string) => {
@@ -219,9 +220,9 @@ const updateUserIntoDb = async (payload: IUser, id: string) => {
     where: {
       id: id,
     },
-  })
+  });
   if (!userInfo)
-    throw new ApiError(httpStatus.NOT_FOUND, "User not found with id: " + id)
+    throw new ApiError(httpStatus.NOT_FOUND, "User not found with id: " + id);
 
   const result = await prisma.user.update({
     where: {
@@ -237,16 +238,16 @@ const updateUserIntoDb = async (payload: IUser, id: string) => {
       createdAt: true,
       updatedAt: true,
     },
-  })
+  });
 
   if (!result)
     throw new ApiError(
       httpStatus.INTERNAL_SERVER_ERROR,
       "Failed to update user profile"
-    )
+    );
 
-  return result
-}
+  return result;
+};
 
 const resendOtp = async (email: string) => {
   // Find the user by email
@@ -306,4 +307,4 @@ export const userService = {
   updateProfile,
   updateUserIntoDb,
   resendOtp,
-}
+};
