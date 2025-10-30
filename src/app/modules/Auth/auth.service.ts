@@ -1,14 +1,14 @@
-import { Secret } from "jsonwebtoken"
-import config from "../../../config"
-import { jwtHelpers } from "../../../helpers/jwtHelpers"
-import prisma from "../../../shared/prisma"
-import * as bcrypt from "bcrypt"
-import ApiError from "../../../errors/ApiErrors"
-import { UserStatus } from "@prisma/client"
-import httpStatus from "http-status"
-import { sendEmail } from "../../utils/sendEmail"
-import { userService } from "../User/user.services"
-import { html } from "../../utils/emailverification"
+import { Secret } from "jsonwebtoken";
+import config from "../../../config";
+import { jwtHelpers } from "../../../helpers/jwtHelpers";
+import prisma from "../../../shared/prisma";
+import * as bcrypt from "bcrypt";
+import ApiError from "../../../errors/ApiErrors";
+import { UserStatus } from "@prisma/client";
+import httpStatus from "http-status";
+import { sendEmail } from "../../utils/sendEmail";
+import { userService } from "../User/user.services";
+import { html } from "../../utils/emailverification";
 
 // user login
 const loginUser = async (payload: { email: string; password: string }) => {
@@ -58,11 +58,11 @@ const loginUser = async (payload: { email: string; password: string }) => {
   );
 
   return {
-      token: accessToken,    
-      role: userData.role,
-      isVerified: userData.isVerified,
-  
-   };
+    token: accessToken,
+    role: userData.role,
+    isVerified: userData.isVerified,
+    id: userData.id,
+  };
 };
 
 // get user profile
@@ -71,12 +71,10 @@ const getMyProfile = async (userId: string) => {
     where: {
       id: userId,
     },
-    
-   
-  })
+  });
 
-  return userProfile
-}
+  return userProfile;
+};
 const verifyOtp = async (payload: { email: string; otp: number }) => {
   // Fetch user data by email
   const userData = await prisma.user.findUniqueOrThrow({
@@ -151,7 +149,8 @@ const verifyOtp = async (payload: { email: string; otp: number }) => {
     data: {
       role: userData.role,
       isVerified: userData.isVerified,
-      token:accessToken},
+      token: accessToken,
+    },
   };
 };
 
@@ -162,23 +161,26 @@ const changePassword = async (
   newPassword: string,
   oldPassword: string
 ) => {
-  const decodedToken = jwtHelpers.verifyToken(userToken, config.jwt.jwt_secret!)
+  const decodedToken = jwtHelpers.verifyToken(
+    userToken,
+    config.jwt.jwt_secret!
+  );
 
   const user = await prisma.user.findUnique({
     where: { id: decodedToken?.id },
-  })
+  });
 
   if (!user) {
-    throw new ApiError(404, "User not found")
+    throw new ApiError(404, "User not found");
   }
 
-  const isPasswordValid = await bcrypt.compare(oldPassword, user?.password)
+  const isPasswordValid = await bcrypt.compare(oldPassword, user?.password);
 
   if (!isPasswordValid) {
-    throw new ApiError(401, "Incorrect old password")
+    throw new ApiError(401, "Incorrect old password");
   }
 
-  const hashedPassword = await bcrypt.hash(newPassword, 12)
+  const hashedPassword = await bcrypt.hash(newPassword, 12);
 
   const result = await prisma.user.update({
     where: {
@@ -187,9 +189,9 @@ const changePassword = async (
     data: {
       password: hashedPassword,
     },
-  })
-  return { message: "Password changed successfully" }
-}
+  });
+  return { message: "Password changed successfully" };
+};
 
 // ---------- 1. Request OTP for password reset ----------
 const forgotPassword = async (payload: { email: string }) => {
@@ -210,11 +212,7 @@ const forgotPassword = async (payload: { email: string }) => {
   });
 
   // Send OTP email (reuse the same HTML you use for sign-up)
-  await sendEmail(
-    "Password Reset – Verify OTP",
-    user.email,
-    html(otp) 
-  );
+  await sendEmail("Password Reset – Verify OTP", user.email, html(otp));
 
   return { message: "OTP sent to your email. Please verify to continue." };
 };
@@ -262,7 +260,10 @@ const verifyResetOtp = async (payload: { email: string; otp: number }) => {
 // ---------- 3. Set new password (after OTP verified) ----------
 const setNewPassword = async (token: string, payload: { password: string }) => {
   // Verify the short-lived reset token
-  const decoded = jwtHelpers.verifyToken(token, config.jwt.reset_pass_secret as Secret);
+  const decoded = jwtHelpers.verifyToken(
+    token,
+    config.jwt.reset_pass_secret as Secret
+  );
 
   if (!decoded || decoded.purpose !== "password-reset") {
     throw new ApiError(httpStatus.FORBIDDEN, "Invalid reset token.");
@@ -273,7 +274,10 @@ const setNewPassword = async (token: string, payload: { password: string }) => {
   });
 
   // Hash new password
-  const hashed = await bcrypt.hash(payload.password, Number(config.bcrypt_salt_rounds) || 12);
+  const hashed = await bcrypt.hash(
+    payload.password,
+    Number(config.bcrypt_salt_rounds) || 12
+  );
 
   // Update DB
   await prisma.user.update({
@@ -289,20 +293,20 @@ const resetPassword = async (token: string, payload: { password: string }) => {
   const isValidToken = jwtHelpers.verifyToken(
     token,
     config.jwt.reset_pass_secret as Secret
-  )
+  );
 
   if (!isValidToken) {
-    throw new ApiError(httpStatus.FORBIDDEN, "Forbidden!")
+    throw new ApiError(httpStatus.FORBIDDEN, "Forbidden!");
   }
 
   const userData = await prisma.user.findUniqueOrThrow({
     where: {
       id: isValidToken.id,
     },
-  })
+  });
 
   // hash password
-  const password = await bcrypt.hash(payload.password, 12)
+  const password = await bcrypt.hash(payload.password, 12);
 
   // update into database
   await prisma.user.update({
@@ -312,9 +316,9 @@ const resetPassword = async (token: string, payload: { password: string }) => {
     data: {
       password,
     },
-  })
-  return { message: "Password reset successfully" }
-}
+  });
+  return { message: "Password reset successfully" };
+};
 const resendOtp = async (email: string) => {
   const user = await prisma.user.findUnique({
     where: { email },
@@ -375,5 +379,5 @@ export const AuthServices = {
   changePassword,
   forgotPassword,
   resetPassword,
-  resendOtp
-}
+  resendOtp,
+};
