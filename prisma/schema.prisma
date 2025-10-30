@@ -7,113 +7,6 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
-model User {
-  id             String       @id @default(cuid())
-  name           String
-  email          String       @unique
-  phoneNumber    String?
-  profileImage   String?
-  password       String
-  role           UserRole     @default(PROFESSIONAL)
-  status         UserStatus   @default(INACTIVE)
-  company        String?
-  branch         String ?
-  experience     String?
-  joiningDate    DateTime?
-  leavingDate    DateTime?
-  workLocation   String?
-  employmentType String?
-  address         String?   
-  staffCode      String?
-  designation     String?
-  department      String?
-  // experience   
-  signature      String?
-  fcmToken       String?
-  haveSmartId    Boolean      @default(false)
-  otp            Int?
-  expiresAt      DateTime?
-  isAgreeTerms   Boolean      @default(false)
-  isAgreeConsent Boolean      @default(false)
-  isVerified     Boolean      @default(false)
-  createdAt      DateTime     @default(now())
-  updatedAt      DateTime     @updatedAt
-
-  // Relations
-  subscription   Subscription?
-  createdShifts  Shift[]      @relation("ShiftCreator")
-  assignedShifts Shift[]      @relation("ShiftAssignee")
-  shiftRequests  ShiftRequest[]
-   
-  @@map("Users")
-}
-
-model Subscription {
-  id          String           @id @default(cuid())
-  userId      String           @unique
-  planType    SubscriptionPlan
-  status      SubscriptionStatus @default(ACTIVE)
-  startDate   DateTime         @default(now())
-  endDate     DateTime?
-  maxStaff    Int
-  maxShifts   Int
-  features    String[]         // JSON array of features
-  amount      Float
-  currency    String           @default("USD")
-  createdAt   DateTime         @default(now())
-  updatedAt   DateTime         @updatedAt
-
-  // Relations
-  user        User             @relation(fields: [userId], references: [id], onDelete: Cascade)
-
-  @@map("Subscriptions")
-}
-
-model Shift {
-  id          String       @id @default(cuid())
-  name        String
-  description String?
-  date        DateTime
-  startTime   DateTime
-  endTime     DateTime
-  location    String
-  department  String
-  moneyPaid   Float          @default(0)
-  status      ShiftStatus  @default(OPEN)
-  maxSlots    Int          @default(1)
-  filledSlots Int          @default(0)
-  createdById String 
-  assignedToId String?
-  createdAt   DateTime     @default(now())
-  updatedAt   DateTime     @updatedAt
-
-  // Relations
-  createdBy   User           @relation("ShiftCreator", fields: [createdById], references: [id])
-  assignedTo  User?          @relation("ShiftAssignee", fields: [assignedToId], references: [id])
-  requests    ShiftRequest[]
-
-  @@map("Shifts")
-}
-
-model ShiftRequest {
-  id          String              @id @default(cuid())
-  shiftId     String
-  userId      String
-  status      ShiftRequestStatus  @default(PENDING)
-  message     String?
-  requestedAt DateTime            @default(now())
-  respondedAt DateTime?
-  createdAt   DateTime            @default(now())
-  updatedAt   DateTime            @updatedAt
-
-  // Relations
-  shift       Shift               @relation(fields: [shiftId], references: [id], onDelete: Cascade)
-  user        User                @relation(fields: [userId], references: [id], onDelete: Cascade)
-
-  @@unique([shiftId, userId])
-  @@map("ShiftRequests")
-}
-
 enum UserRole {
   MANAGER
   PROFESSIONAL
@@ -151,4 +44,126 @@ enum ShiftRequestStatus {
   APPROVED
   REJECTED
   CANCELLED
+}
+
+model User {
+  id             String     @id @default(cuid())
+  name           String
+  email          String     @unique
+  phoneNumber    String?
+  profileImage   String?
+  password       String
+  role           UserRole   @default(PROFESSIONAL)
+  status         UserStatus @default(INACTIVE)
+  company        String?
+  branch         String?
+  experience     String?
+  joiningDate    DateTime?
+  leavingDate    DateTime?
+  workLocation   String?
+  employmentType String?
+  address        String?
+  staffCode      String?
+  designation    String?
+  department     String?
+  // experience   
+  signature      String?
+  fcmToken       String?
+  haveSmartId    Boolean    @default(false)
+  otp            Int?
+  expiresAt      DateTime?
+  isAgreeTerms   Boolean    @default(false)
+  isAgreeConsent Boolean    @default(false)
+  isVerified     Boolean    @default(false)
+  createdAt      DateTime   @default(now())
+  updatedAt      DateTime   @updatedAt
+
+  // Relations
+  subscription   Subscription?
+  createdShifts  Shift[]        @relation("ShiftCreator")
+  assignedShifts Shift[]        @relation("ShiftAssignee")
+  shiftRequests  ShiftRequest[]
+  notifications  Notification[]
+
+  @@map("Users")
+}
+
+model Subscription {
+  id        String             @id @default(cuid())
+  userId    String             @unique
+  planType  SubscriptionPlan
+  status    SubscriptionStatus @default(ACTIVE)
+  startDate DateTime           @default(now())
+  endDate   DateTime?
+  maxStaff  Int
+  maxShifts Int
+  features  String[] // JSON array of features
+  amount    Float
+  currency  String             @default("USD")
+  createdAt DateTime           @default(now())
+  updatedAt DateTime           @updatedAt
+
+  // Relations
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("Subscriptions")
+}
+
+model Shift {
+  id           String      @id @default(cuid())
+  name         String
+  description  String?
+  date         DateTime
+  startTime    DateTime
+  endTime      DateTime
+  location     String
+  department   String
+  moneyPaid    Float       @default(0)
+  status       ShiftStatus @default(OPEN)
+  maxSlots     Int         @default(1)
+  filledSlots  Int         @default(0)
+  createdById  String
+  assignedToId String?
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+
+  // Relations
+  createdBy    User           @relation("ShiftCreator", fields: [createdById], references: [id])
+  assignedTo   User?          @relation("ShiftAssignee", fields: [assignedToId], references: [id])
+  requests     ShiftRequest[]
+  Notification Notification[]
+
+  @@map("Shifts")
+}
+
+model ShiftRequest {
+  id          String             @id @default(cuid())
+  shiftId     String
+  userId      String
+  status      ShiftRequestStatus @default(PENDING)
+  message     String?
+  requestedAt DateTime           @default(now())
+  respondedAt DateTime?
+  createdAt   DateTime           @default(now())
+  updatedAt   DateTime           @updatedAt
+
+  // Relations
+  shift Shift @relation(fields: [shiftId], references: [id], onDelete: Cascade)
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([shiftId, userId])
+  @@map("ShiftRequests")
+}
+
+model Notification {
+  id               String @id @default(cuid())
+  userId           String
+  shiftId          String
+  notificationType String
+
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  shift Shift @relation(fields: [shiftId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 }
