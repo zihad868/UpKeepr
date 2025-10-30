@@ -156,10 +156,11 @@ model ShiftRequest {
 }
 
 model Notification {
-  id               String @id @default(cuid())
+  id               String  @id @default(cuid())
   userId           String
   shiftId          String
   notificationType String
+  isRead           Boolean @default(false)
 
   user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
   shift Shift @relation(fields: [shiftId], references: [id], onDelete: Cascade)
