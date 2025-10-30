@@ -3,6 +3,7 @@ import config from "./config";
 
 import prisma from "./shared/prisma";
 import app from "./app";
+import automatedAlertStartup from "./utils/AutomatedAlertSystem/startup";
 
 let server: Server;
 
@@ -14,6 +15,10 @@ async function startServer() {
 
 async function main() {
   await startServer();
+  // start automated alert system (schedules jobs and starts worker)
+  automatedAlertStartup().catch((e) =>
+    console.error("Automated alert startup failed", e)
+  );
   const exitHandler = () => {
     if (server) {
       server.close(() => {

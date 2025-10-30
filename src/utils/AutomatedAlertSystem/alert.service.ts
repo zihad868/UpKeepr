@@ -1,11 +1,68 @@
-import { string } from "zod";
-import { setRecipientsCache } from "./alert.cash";
+import prisma from "../../shared/prisma";
 import alertQueue from "./alert.queue";
 
-const AlertServices = async (shiftIds: string[]) => {
-  const cashKey = `alert:${shiftIds}`;
+const FIFTEEN_MINUTES_MS = 15 * 60 * 1000;
+const THREE_HOURS_MS = 3 * 60 * 60 * 1000;
 
-  await setRecipientsCache(cashKey, shiftIds);
+/**
+ * Schedule repeatable alert job for a single shift.
+ * - First run: shift.startTime + 15 minutes
+ * - Repeat interval: every 3 hours
+ * - End: shift.endTime
+ *
+ * Assumptions:
+ * - Recipients are the assigned user (assignedToId) and any ShiftRequest with status APPROVED
+ */
+export const scheduleShiftAlerts = async (shiftId: string) => {
+  const shift = await prisma.shift.findUnique({ where: { id: shiftId } });
+  if (!shift) return null;
 
-  await alertQueue.add("alert", { shiftIds, cashKey });
+  const startDate = new Date(shift.startTime.getTime() + FIFTEEN_MINUTES_MS);
+  const endDate = shift.endTime;
+
+  // If endDate is before startDate, nothing to schedule
+  if (endDate <= startDate) return null;
+
+  const jobId = `alert:shift:${shiftId}`;
+
+  // Add repeatable job. BullMQ will start running from startDate, then every 3 hours until endDate
+  await alertQueue.add(
+    "shift-alert",
+    { shiftId },
+    {
+      jobId,
+      repeat: {
+        every: THREE_HOURS_MS,
+        startDate: startDate,
+        endDate: endDate,
+      },
+      removeOnComplete: true,
+    }
+  );
+
+  return jobId;
+};
+
+/**
+ * Remove scheduled alerts for a shift (if needed)
+ */
+export const removeShiftAlerts = async (shiftId: string) => {
+  const jobId = `alert:shift:${shiftId}`;
+  try {
+    const repeatables = await alertQueue.getRepeatableJobs();
+    for (const r of repeatables) {
+      if (r.id === jobId) {
+        // remove by key
+        // @ts-ignore - bullmq typings vary between versions
+        await alertQueue.removeRepeatableByKey(r.key);
+      }
+    }
+  } catch (err) {
+    // ignore
+  }
+};
+
+export default {
+  scheduleShiftAlerts,
+  removeShiftAlerts,
 };

@@ -1,9 +1,74 @@
-const worker = new Worker("alert-notification");
+import { Worker, Job } from "bullmq";
+import { redisConnection } from "../../config/redis";
+import prisma from "../../shared/prisma";
+import { NotificationServices } from "../../app/modules/Notification/notification.service";
 
-const workerData = {
-  jobHandler: async (job: any) => {
-    const { shiftIds, cashKey } = job.data;
+const CONCURRENCY = 5;
+
+const worker = new Worker(
+  "alert",
+  async (job: Job) => {
+    const { shiftId } = job.data as { shiftId: string };
+    if (!shiftId) return;
+
+    // Load shift
+    const shift = await prisma.shift.findUnique({ where: { id: shiftId } });
+    if (!shift) return;
+
+    // collect recipients: assignedToId + approved shift requests
+    const recipients = new Set<string>();
+    if (shift.assignedToId) recipients.add(shift.assignedToId);
+
+    const approvedRequests = await prisma.shiftRequest.findMany({
+      where: { shiftId: shiftId, status: "APPROVED" },
+      select: { userId: true },
+    });
+
+    for (const r of approvedRequests) recipients.add(r.userId);
+
+    if (recipients.size === 0) return;
+
+    // For each recipient create notification and alert record
+    for (const userId of Array.from(recipients)) {
+      try {
+        const user = await prisma.user.findUnique({ where: { id: userId } });
+        const fcmToken = user?.fcmToken;
+
+        await prisma.$transaction(async (tx) => {
+          // Create notification (sends FCM if token present)
+          await NotificationServices.createNotification(
+            tx as any,
+            userId,
+            shiftId,
+            "SHIFT_ALERT",
+            fcmToken || undefined
+          );
+
+          // Create an alertNotification record
+          await tx.alertNotification.create({
+            data: {
+              userId,
+              note: `Shift ${shift.name} is in progress`,
+            },
+          });
+        });
+      } catch (err) {
+        console.error("Alert worker error for user", userId, err);
+      }
+    }
   },
-};
+  {
+    connection: redisConnection,
+    concurrency: CONCURRENCY,
+  }
+);
 
-worker.postMessage(workerData);
+worker.on("completed", (job) => {
+  console.log("Alert job completed:", job.id, job.name);
+});
+
+worker.on("failed", (job, err) => {
+  console.error("Alert job failed:", job?.id, err);
+});
+
+export default worker;
