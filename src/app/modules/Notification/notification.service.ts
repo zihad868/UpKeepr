@@ -1,5 +1,6 @@
 import { Prisma } from "@prisma/client";
 import admin from "../../../helpers/firebase/firebase";
+import prisma from "../../../shared/prisma";
 
 const createNotification = async (
   tx: Prisma.TransactionClient,
@@ -59,6 +60,39 @@ const createNotification = async (
   }
 };
 
+const getProfessionalNotifications = async (userId: string, query: any) => {
+  const { page = 1, limit = 10 } = query;
+
+  const skip = (Number(page) - 1) * Number(limit);
+  const take = Number(limit);
+
+  const whereConditions: any = {};
+
+  const totalCount = await prisma.notification.count({
+    where: whereConditions,
+  });
+
+  const shifts = await prisma.notification.findMany({
+    where: whereConditions,
+    orderBy: {
+      createdAt: "desc",
+    },
+    skip,
+    take,
+  });
+
+  return {
+    meta: {
+      page: Number(page),
+      limit: Number(limit),
+      totalCount,
+      totalPages: Math.ceil(totalCount / Number(limit)),
+    },
+    data: shifts,
+  };
+};
+
 export const NotificationServices = {
   createNotification,
+  getProfessionalNotifications,
 };

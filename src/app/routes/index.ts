@@ -5,7 +5,6 @@ import { ShiftRoutes } from "../modules/Shift/shift.route";
 import path from "path";
 import { ShiftRequestRoutes } from "../modules/ShiftRequest/shiftRequest.route";
 
-
 const router = express.Router();
 
 const moduleRoutes = [
@@ -24,7 +23,11 @@ const moduleRoutes = [
   {
     path: "/shift-requests",
     route: ShiftRequestRoutes,
-  }
+  },
+  {
+    path: "/notifications",
+    route: ShiftRequestRoutes,
+  },
 ];
 
 moduleRoutes.forEach((route) => router.use(route.path, route.route));

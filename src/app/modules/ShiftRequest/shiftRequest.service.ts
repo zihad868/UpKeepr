@@ -146,7 +146,7 @@ const approveRejectShiftRequest = async (
         },
       });
 
-      // send notification
+      // send approval notification
       await NotificationServices.createNotification(
         tx,
         request.userId,
@@ -174,6 +174,15 @@ const approveRejectShiftRequest = async (
           respondedAt: new Date(),
         },
       });
+
+      // send approval notification
+      await NotificationServices.createNotification(
+        tx,
+        request.userId,
+        shift.id,
+        "SHIFT_REQUEST_REJECTED",
+        request.user.fcmToken || ""
+      );
 
       return {
         message: "Shift request rejected",
