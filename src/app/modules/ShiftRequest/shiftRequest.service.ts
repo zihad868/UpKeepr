@@ -1,6 +1,6 @@
 import { ShiftRequest, ShiftRequestStatus, ShiftStatus } from "@prisma/client";
 import prisma from "../../../shared/prisma";
-import ApiError from "../../../errors/ApiErrors"
+import ApiError from "../../../errors/ApiErrors";
 import httpStatus from "http-status";
 
 const createShiftRequest = async (payload: ShiftRequest) => {
@@ -53,7 +53,10 @@ const getSingleShiftRequest = async (id: string) => {
   return shiftRequest;
 };
 
-const updateShiftRequest = async (id: string, payload: Partial<ShiftRequest>) => {
+const updateShiftRequest = async (
+  id: string,
+  payload: Partial<ShiftRequest>
+) => {
   const shiftRequest = await prisma.shiftRequest.update({
     where: {
       id,
@@ -84,10 +87,9 @@ const deleteShiftRequest = async (id: string) => {
   return shiftRequest;
 };
 
-const approveShiftRequest = async (
+const approveRejectShiftRequest = async (
   requestId: string,
-  action: "APPROVE" | "REJECT",
-  adminId: string
+  action: "APPROVE" | "REJECT"
 ) => {
   return await prisma.$transaction(async (tx) => {
     // 1. Get the request with shift details
@@ -180,5 +182,5 @@ export const ShiftRequestServices = {
   getSingleShiftRequest,
   updateShiftRequest,
   deleteShiftRequest,
-  approveShiftRequest,
+  approveRejectShiftRequest,
 };

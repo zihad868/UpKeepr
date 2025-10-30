@@ -1,79 +1,83 @@
-import httpStatus from "http-status"
-import catchAsync from "../../../shared/catchAsync"
-import sendResponse from "../../../shared/sendResponse"
-import { ShiftRequestServices } from "./shiftRequest.service"
-import { jwtHelpers } from "../../../helpers/jwtHelpers"
-import config from "../../../config"
+import httpStatus from "http-status";
+import catchAsync from "../../../shared/catchAsync";
+import sendResponse from "../../../shared/sendResponse";
+import { ShiftRequestServices } from "./shiftRequest.service";
+import { jwtHelpers } from "../../../helpers/jwtHelpers";
+import config from "../../../config";
 
 const createShiftRequest = catchAsync(async (req, res) => {
   const userId = req.user.id;
 
-
   const payload = {
     ...req.body,
     userId,
-  }
+  };
 
-
-  const shiftRequest = await ShiftRequestServices.createShiftRequest(payload)
+  const shiftRequest = await ShiftRequestServices.createShiftRequest(payload);
 
   sendResponse(res, {
     statusCode: 200,
     message: "ShiftRequest created successfully",
     data: shiftRequest,
   });
-})
+});
 
 const getAllShiftRequests = catchAsync(async (req, res) => {
-  const shiftRequests = await ShiftRequestServices.getAllShiftRequests(req.query)
+  const shiftRequests = await ShiftRequestServices.getAllShiftRequests(
+    req.query
+  );
 
   sendResponse(res, {
     statusCode: 200,
     message: "ShiftRequests retrieved successfully",
     data: shiftRequests,
-  })
-})
+  });
+});
 
 const getSingleShiftRequest = catchAsync(async (req, res) => {
-  const shiftRequest = await ShiftRequestServices.getSingleShiftRequest(req.params.id)
+  const shiftRequest = await ShiftRequestServices.getSingleShiftRequest(
+    req.params.id
+  );
 
   sendResponse(res, {
     statusCode: 200,
     message: "ShiftRequest retrieved successfully",
     data: shiftRequest,
-  })
-})
+  });
+});
 
 const updateShiftRequest = catchAsync(async (req, res) => {
-  const shiftRequest = await ShiftRequestServices.updateShiftRequest(req.params.id, req.body)
+  const shiftRequest = await ShiftRequestServices.updateShiftRequest(
+    req.params.id,
+    req.body
+  );
 
   sendResponse(res, {
     statusCode: 200,
     message: "ShiftRequest updated successfully",
     data: shiftRequest,
-  })
-})
+  });
+});
 
 const deleteShiftRequest = catchAsync(async (req, res) => {
-  const shiftRequest = await ShiftRequestServices.deleteShiftRequest(req.params.id)
+  const shiftRequest = await ShiftRequestServices.deleteShiftRequest(
+    req.params.id
+  );
 
   sendResponse(res, {
     statusCode: 200,
     message: "ShiftRequest deleted successfully",
     data: shiftRequest,
-  })
-})
+  });
+});
 
-
-const approveShiftRequest = catchAsync(async (req, res) => {
-  const { requestId } = req.params;
+const approveRejectShiftRequest = catchAsync(async (req, res) => {
+  const requestId = req.params.id;
   const { action } = req.body; // "APPROVE" or "REJECT"
-  const adminId = req.user.id;
 
-  const result = await ShiftRequestServices.approveShiftRequest(
+  const result = await ShiftRequestServices.approveRejectShiftRequest(
     requestId,
-    action,
-    adminId
+    action
   );
 
   sendResponse(res, {
@@ -89,5 +93,5 @@ export const ShiftRequestControllers = {
   getSingleShiftRequest,
   updateShiftRequest,
   deleteShiftRequest,
-  approveShiftRequest,
-}
+  approveRejectShiftRequest,
+};
