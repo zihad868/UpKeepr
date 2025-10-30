@@ -42,11 +42,12 @@ model User {
   updatedAt      DateTime   @updatedAt
 
   // Relations
-  subscription   Subscription?
-  createdShifts  Shift[]        @relation("ShiftCreator")
-  assignedShifts Shift[]        @relation("ShiftAssignee")
-  shiftRequests  ShiftRequest[]
-  notifications  Notification[]
+  subscription       Subscription?
+  createdShifts      Shift[]             @relation("ShiftCreator")
+  assignedShifts     Shift[]             @relation("ShiftAssignee")
+  shiftRequests      ShiftRequest[]
+  notifications      Notification[]
+  alertNotifications AlertNotification[]
 
   @@map("Users")
 }
@@ -132,6 +133,7 @@ model Notification {
   updatedAt DateTime @updatedAt
 }
 
+<<<<<<< HEAD
 
 
 enum UserRole {
@@ -172,3 +174,17 @@ enum ShiftRequestStatus {
   REJECTED
   CANCELLED
 }
+=======
+model AlertNotification {
+  id     String @id @default(cuid())
+  userId String
+  note   String
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("alertNotification")
+}
+>>>>>>> 444ebdd83de0477d397e73a0f90327b839a42a8a

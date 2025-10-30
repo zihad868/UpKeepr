@@ -4,6 +4,7 @@ import { AuthRoutes } from "../modules/Auth/auth.routes";
 import { ShiftRoutes } from "../modules/Shift/shift.route";
 import path from "path";
 import { ShiftRequestRoutes } from "../modules/ShiftRequest/shiftRequest.route";
+import { NotificationRoutes } from "../modules/Notification/notification.routes";
 
 const router = express.Router();
 
@@ -26,7 +27,7 @@ const moduleRoutes = [
   },
   {
     path: "/notifications",
-    route: ShiftRequestRoutes,
+    route: NotificationRoutes,
   },
 ];
 
