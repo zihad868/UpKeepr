@@ -84,6 +84,7 @@ const getSingleShift = async (id: string) => {
               role: true,
               workLocation: true,
               joiningDate: true,
+              designation: true,
               leavingDate: true,
               employmentType: true,
               experience: true,

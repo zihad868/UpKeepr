@@ -66,7 +66,7 @@ const getProfessionalNotifications = async (userId: string, query: any) => {
   const skip = (Number(page) - 1) * Number(limit);
   const take = Number(limit);
 
-  const whereConditions: any = {};
+  const whereConditions: any = { userId: userId };
 
   const totalCount = await prisma.notification.count({
     where: whereConditions,
