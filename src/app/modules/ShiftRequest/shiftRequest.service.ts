@@ -2,6 +2,7 @@ import { ShiftRequest, ShiftRequestStatus, ShiftStatus } from "@prisma/client";
 import prisma from "../../../shared/prisma";
 import ApiError from "../../../errors/ApiErrors";
 import httpStatus from "http-status";
+import { NotificationServices } from "../Notification/notification.service";
 
 const createShiftRequest = async (payload: ShiftRequest) => {
   const shiftRequest = await prisma.shiftRequest.create({
@@ -91,11 +92,13 @@ const approveRejectShiftRequest = async (
   requestId: string,
   action: "APPROVE" | "REJECT"
 ) => {
+  console.log(requestId, action);
+
   return await prisma.$transaction(async (tx) => {
     // 1. Get the request with shift details
     const request = await tx.shiftRequest.findUnique({
       where: { id: requestId },
-      include: { shift: true },
+      include: { shift: true, user: true },
     });
 
     if (!request) {
@@ -142,6 +145,15 @@ const approveRejectShiftRequest = async (
           respondedAt: new Date(),
         },
       });
+
+      // send notification
+      await NotificationServices.createNotification(
+        tx,
+        request.userId,
+        shift.id,
+        "SHIFT_REQUEST_APPROVED",
+        request.user.fcmToken || ""
+      );
 
       return {
         message: "Shift request approved successfully",

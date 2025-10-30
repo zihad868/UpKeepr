@@ -72,8 +72,8 @@ const deleteShiftRequest = catchAsync(async (req, res) => {
 });
 
 const approveRejectShiftRequest = catchAsync(async (req, res) => {
-  const requestId = req.params.id;
-  const { action } = req.body; // "APPROVE" or "REJECT"
+  const requestId = req.params.requestId;
+  const { action } = req.body;
 
   const result = await ShiftRequestServices.approveRejectShiftRequest(
     requestId,

@@ -6,7 +6,6 @@ const createNotification = async (
   userId: string,
   shiftId: string,
   notificationType: string,
-  receiverId: string,
   fcmToken?: string
 ) => {
   const notification = await tx.notification.create({
@@ -33,7 +32,7 @@ const createNotification = async (
       body: "",
     },
     data: {
-      userId: receiverId,
+      userId: userId,
     },
     android: {
       notification: {

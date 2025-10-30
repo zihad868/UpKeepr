@@ -11,7 +11,7 @@ router.get("/:id", ShiftRequestControllers.getSingleShiftRequest);
 router.patch("/:id", auth(), ShiftRequestControllers.updateShiftRequest);
 router.delete("/:id", auth(), ShiftRequestControllers.deleteShiftRequest);
 router.patch(
-  "/:requestId/approve-reject",
+  "/approve-reject/:requestId",
   auth(UserRole.SUPER_ADMIN, UserRole.MANAGER),
   ShiftRequestControllers.approveRejectShiftRequest
 );
