@@ -235,6 +235,7 @@ const verifyOtp = async (payload: { email: string; otp: number }) => {
       role: userData.role,
       isVerified: userData.isVerified,
       token: accessToken,
+      userId : userData.id
     },
   };
 };

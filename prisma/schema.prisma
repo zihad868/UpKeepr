@@ -133,6 +133,17 @@ model Notification {
   updatedAt DateTime @updatedAt
 }
 
+model Feedback {
+  id        String   @id @default(cuid())
+  userId    String
+  designation String
+  rating    String
+  mostUseful String
+  feedback  String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
 
 
 
