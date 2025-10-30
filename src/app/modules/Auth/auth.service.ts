@@ -71,6 +71,10 @@ const getMyProfile = async (userId: string) => {
     where: {
       id: userId,
     },
+<<<<<<< HEAD
+=======
+<<<<<<< HEAD
+>>>>>>> 5b005ad83a140d0e71149e59caddd1d2dca4f61f
  
     
    
@@ -159,6 +163,15 @@ const getMyShifts = async (userId: string) => {
 };
 
 
+<<<<<<< HEAD
+=======
+=======
+  });
+
+  return userProfile;
+};
+>>>>>>> 444ebdd83de0477d397e73a0f90327b839a42a8a
+>>>>>>> 5b005ad83a140d0e71149e59caddd1d2dca4f61f
 const verifyOtp = async (payload: { email: string; otp: number }) => {
   // Fetch user data by email
   const userData = await prisma.user.findUniqueOrThrow({
@@ -464,5 +477,14 @@ export const AuthServices = {
   forgotPassword,
   resetPassword,
   resendOtp,
+<<<<<<< HEAD
   getMyShifts
 }
+=======
+<<<<<<< HEAD
+  getMyShifts
+}
+=======
+};
+>>>>>>> 444ebdd83de0477d397e73a0f90327b839a42a8a
+>>>>>>> 5b005ad83a140d0e71149e59caddd1d2dca4f61f
