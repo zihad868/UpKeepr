@@ -43,6 +43,7 @@
     "express": "^4.19.2",
     "firebase-admin": "^13.5.0",
     "http-status": "^1.7.4",
+    "ioredis": "^5.8.2",
     "jsonwebtoken": "^9.0.2",
     "mongodb": "^6.8.0",
     "morgan": "^1.10.0",
