@@ -42,11 +42,12 @@ model User {
   updatedAt      DateTime   @updatedAt
 
   // Relations
-  subscription   Subscription?
-  createdShifts  Shift[]        @relation("ShiftCreator")
-  assignedShifts Shift[]        @relation("ShiftAssignee")
-  shiftRequests  ShiftRequest[]
-  notifications  Notification[]
+  subscription       Subscription?
+  createdShifts      Shift[]             @relation("ShiftCreator")
+  assignedShifts     Shift[]             @relation("ShiftAssignee")
+  shiftRequests      ShiftRequest[]
+  notifications      Notification[]
+  alertNotifications AlertNotification[]
 
   @@map("Users")
 }
