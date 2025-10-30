@@ -15,10 +15,15 @@ async function startServer() {
 
 async function main() {
   await startServer();
-  // start automated alert system (schedules jobs and starts worker)
-  automatedAlertStartup().catch((e) =>
-    console.error("Automated alert startup failed", e)
-  );
+  // Initialize Redis and start automated alert system
+  console.log("Initializing alert system...");
+  try {
+    await automatedAlertStartup();
+    console.log("Alert system initialized successfully");
+  } catch (e) {
+    console.error("Automated alert startup failed:", e);
+    // The startup function will handle fallback internally
+  }
   const exitHandler = () => {
     if (server) {
       server.close(() => {

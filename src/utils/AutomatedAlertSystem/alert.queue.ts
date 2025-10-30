@@ -1,14 +1,14 @@
-import * as BullMQ from "bullmq";
+import { Queue } from "bullmq";
 import { redisConnection } from "../../config/redis";
 
-// QueueScheduler is required for repeatable jobs to be processed reliably
-// use a dynamic access to avoid potential typing mismatch across bullmq versions
-const alertQueueScheduler = new (BullMQ as any).QueueScheduler("alert", {
-  connection: redisConnection,
-});
-
-const alertQueue = new (BullMQ as any).Queue("alert", {
-  connection: redisConnection,
+// Create the queue for shift alerts
+const alertQueue = new Queue("alert", {
+  connection: {
+    host: process.env.REDIS_HOST || "127.0.0.1",
+    port: Number(process.env.REDIS_PORT) || 6379,
+    maxRetriesPerRequest: 3,
+    enableReadyCheck: true,
+  },
   defaultJobOptions: {
     attempts: 3,
     backoff: { type: "exponential", delay: 5000 },
@@ -17,5 +17,4 @@ const alertQueue = new (BullMQ as any).Queue("alert", {
   },
 });
 
-export { alertQueueScheduler };
 export default alertQueue;
