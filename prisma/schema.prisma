@@ -7,8 +7,6 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
-
-
 model User {
   id             String     @id @default(cuid())
   name           String
@@ -133,8 +131,18 @@ model Notification {
   updatedAt DateTime @updatedAt
 }
 
+model AlertNotification {
+  id     String @id @default(cuid())
+  userId String
+  note   String
 
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("alertNotification")
+}
 
 enum UserRole {
   MANAGER
@@ -173,17 +181,4 @@ enum ShiftRequestStatus {
   APPROVED
   REJECTED
   CANCELLED
-}
-
-model AlertNotification {
-  id     String @id @default(cuid())
-  userId String
-  note   String
-
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
-
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-
-  @@map("alertNotification")
 }
