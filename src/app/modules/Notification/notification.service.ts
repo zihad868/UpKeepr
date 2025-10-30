@@ -77,6 +77,22 @@ const getProfessionalNotifications = async (userId: string, query: any) => {
     orderBy: {
       createdAt: "desc",
     },
+    select: {
+      notificationType: true,
+      isRead: true,
+      shift: {
+        select: {
+          name: true,
+          description: true,
+          date: true,
+          startTime: true,
+          endTime: true,
+          location: true,
+          department: true,
+          moneyPaid: true,
+        },
+      },
+    },
     skip,
     take,
   });
