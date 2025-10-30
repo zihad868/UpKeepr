@@ -133,10 +133,7 @@ model Notification {
   updatedAt DateTime @updatedAt
 }
 
-<<<<<<< HEAD
-=======
-<<<<<<< HEAD
->>>>>>> 5b005ad83a140d0e71149e59caddd1d2dca4f61f
+
 
 
 enum UserRole {
@@ -177,9 +174,7 @@ enum ShiftRequestStatus {
   REJECTED
   CANCELLED
 }
-<<<<<<< HEAD
-=======
-=======
+
 model AlertNotification {
   id     String @id @default(cuid())
   userId String
@@ -192,5 +187,3 @@ model AlertNotification {
 
   @@map("alertNotification")
 }
->>>>>>> 444ebdd83de0477d397e73a0f90327b839a42a8a
->>>>>>> 5b005ad83a140d0e71149e59caddd1d2dca4f61f
