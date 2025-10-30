@@ -71,12 +71,94 @@ const getMyProfile = async (userId: string) => {
     where: {
       id: userId,
     },
+ 
     
    
   })
 
   return userProfile
 }
+
+const getMyShifts = async (userId: string) => {
+  // Get ALL shifts for this user (requested + assigned)
+  const [requestedShifts, assignedShifts] = await Promise.all([
+    // 1. All REQUESTED shifts (pending + approved)
+    prisma.shiftRequest.findMany({
+      where: {
+        userId,
+        status: {
+          in: ["PENDING", "APPROVED"],
+        },
+      },
+      include: {
+        shift: {
+          include: {
+            createdBy: {
+              select: { id: true, name: true, email: true },
+            },
+          },
+        },
+      },
+    }),
+
+    // 2. All ASSIGNED shifts
+    prisma.shift.findMany({
+      where: {
+        assignedToId: userId,
+      },
+      include: {
+        createdBy: {
+          select: { id: true, name: true, email: true },
+        },
+      },
+    }),
+  ]);
+
+  // Transform data into your exact format
+  const result = {
+    upcoming: {
+      requested: requestedShifts
+        .filter((req) => req.shift.status === "OPEN")
+        .map((req) => ({
+          ...req.shift,
+          requestStatus: req.status, // PENDING/APPROVED
+          requestedAt: req.requestedAt,
+        })),
+    },
+    pending: {
+      approved: requestedShifts
+        .filter(
+          (req) => req.status === "APPROVED" && req.shift.status === "FILLED"
+        )
+        .map((req) => ({
+          ...req.shift,
+          requestStatus: req.status,
+          requestedAt: req.requestedAt,
+        })),
+      assigned: assignedShifts
+        .filter((shift) => shift.status === "FILLED")
+        .map((shift) => ({
+          ...shift,
+          requestStatus: "DIRECTLY_ASSIGNED" as const,
+        })),
+    },
+    worked: {
+      completed: [
+        ...assignedShifts.filter((shift) => shift.status === "COMPLETED"),
+        ...requestedShifts
+          .filter(
+            (req) =>
+              req.status === "APPROVED" && req.shift.status === "COMPLETED"
+          )
+          .map((req) => req.shift),
+      ],
+    },
+  };
+
+  return result;
+};
+
+
 const verifyOtp = async (payload: { email: string; otp: number }) => {
   // Fetch user data by email
   const userData = await prisma.user.findUniqueOrThrow({
@@ -375,5 +457,6 @@ export const AuthServices = {
   changePassword,
   forgotPassword,
   resetPassword,
-  resendOtp
+  resendOtp,
+  getMyShifts
 }

@@ -45,6 +45,23 @@ const updateShift = catchAsync(async (req, res) => {
     data: shift,
   })
 })
+const updateShiftStartTimeEndTime = catchAsync(async (req, res) => {
+  const userId = req.user.id
+  const shift = await ShiftServices.updateShiftStartTimeEndTime(
+    req.params.id,
+    {
+      ...req.body,
+     userId
+    }
+    
+  );
+
+  sendResponse(res, {
+    statusCode: 200,
+    message: "Shift updated successfully",
+    data: shift,
+  });
+});
 
 const deleteShift = catchAsync(async (req, res) => {
   const shift = await ShiftServices.deleteShift(req.params.id)
@@ -62,4 +79,5 @@ export const ShiftControllers = {
   getSingleShift,
   updateShift,
   deleteShift,
+  updateShiftStartTimeEndTime
 }

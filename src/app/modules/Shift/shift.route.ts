@@ -15,5 +15,8 @@ router.patch('/:id',
      auth(UserRole.MANAGER, UserRole.SUPER_ADMIN),
       ShiftControllers.updateShift);
 router.delete('/:id', auth(UserRole.MANAGER, UserRole.SUPER_ADMIN), ShiftControllers.deleteShift);
+router.patch('/shift-start-end-time/:id',
+     auth(UserRole.MANAGER, UserRole.SUPER_ADMIN, UserRole.PROFESSIONAL),
+      ShiftControllers.updateShiftStartTimeEndTime);
 
 export const ShiftRoutes = router;

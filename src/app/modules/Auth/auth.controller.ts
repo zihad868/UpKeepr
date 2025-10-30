@@ -40,6 +40,16 @@ const getMyProfile = catchAsync(async (req: Request, res: Response) => {
     data: result,
   });
 });
+const getMyShifts = catchAsync(async (req: Request, res: Response) => {
+  const userId = req.user.id;
+  const result = await AuthServices.getMyShifts(userId);
+
+  sendResponse(res, {
+    statusCode: 200,
+    message: "Shifts retrieved successfully",
+    data: result,
+  });
+});
 
 const verifyOtp = catchAsync(async (req: Request, res: Response) => {
   const result = await AuthServices.verifyOtp(req.body);
@@ -150,6 +160,7 @@ export const AuthController = {
   resetPassword,
   verifyResetOtp,
   setNewPassword,
-  resendOtp
+  resendOtp,
+  getMyShifts
   
 };

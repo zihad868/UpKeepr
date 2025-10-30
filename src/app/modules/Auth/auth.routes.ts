@@ -20,6 +20,11 @@ router.get(
   auth(),
   AuthController.getMyProfile
 );
+router.get(
+  "/my-shifts",
+  auth(),
+  AuthController.getMyShifts // ← NEW ROUTE
+);
 router.post(
   "/verify-otp",
 
@@ -46,5 +51,7 @@ router.post(
   '/resend-otp',
   AuthController.resendOtp
 )
+
+
 
 export const AuthRoutes = router;

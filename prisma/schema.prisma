@@ -7,44 +7,7 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
-enum UserRole {
-  MANAGER
-  PROFESSIONAL
-  SUPER_ADMIN
-}
 
-enum UserStatus {
-  ACTIVE
-  INACTIVE
-  BLOCKED
-}
-
-enum SubscriptionPlan {
-  FREE
-  PRO
-  ELITE
-}
-
-enum SubscriptionStatus {
-  ACTIVE
-  INACTIVE
-  EXPIRED
-  CANCELLED
-}
-
-enum ShiftStatus {
-  OPEN
-  FILLED
-  CANCELLED
-  COMPLETED
-}
-
-enum ShiftRequestStatus {
-  PENDING
-  APPROVED
-  REJECTED
-  CANCELLED
-}
 
 model User {
   id             String     @id @default(cuid())
@@ -167,4 +130,45 @@ model Notification {
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+}
+
+
+
+enum UserRole {
+  MANAGER
+  PROFESSIONAL
+  SUPER_ADMIN
+}
+
+enum UserStatus {
+  ACTIVE
+  INACTIVE
+  BLOCKED
+}
+
+enum SubscriptionPlan {
+  FREE
+  PRO
+  ELITE
+}
+
+enum SubscriptionStatus {
+  ACTIVE
+  INACTIVE
+  EXPIRED
+  CANCELLED
+}
+
+enum ShiftStatus {
+  OPEN
+  FILLED
+  CANCELLED
+  COMPLETED
+}
+
+enum ShiftRequestStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  CANCELLED
 }

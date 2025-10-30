@@ -1,4 +1,4 @@
-import { Shift } from "@prisma/client";
+import { Shift, ShiftStatus } from "@prisma/client";
 import prisma from "../../../shared/prisma";
 import ApiError from "../../../errors/ApiErrors";
 
@@ -113,6 +113,99 @@ const updateShift = async (id: string, payload: Partial<Shift>) => {
   return shift;
 };
 
+const updateShiftStartTimeEndTime = async (id: string, payload: any) => {
+  const { userId, startTime, endTime } = payload;
+
+  // Fetch shift with relations
+  const existingShift = await prisma.shift.findUnique({
+    where: { id },
+    include: {
+      createdBy: true,
+      assignedTo: true,
+    },
+  });
+
+  if (!existingShift) {
+    throw new ApiError(404, "Shift not found");
+  }
+
+  // Authorization: Only assigned user can update start/end time
+  if (existingShift.assignedToId !== userId) {
+    throw new ApiError(403, "You are not assigned to this shift");
+  }
+
+  // Prevent updates on completed or cancelled shifts
+  if (
+    existingShift.status === ShiftStatus.COMPLETED ||
+    existingShift.status === ShiftStatus.CANCELLED
+  ) {
+    throw new ApiError(
+      400,
+      `Cannot update a ${existingShift.status.toLowerCase()} shift`
+    );
+  }
+
+  const updateData: any = {};
+  let newStatus: ShiftStatus = existingShift.status as ShiftStatus;
+
+  // === HANDLE START TIME ===
+  if (startTime) {
+    const newStartTime = new Date(startTime);
+
+    // Optional: Prevent setting start time in the past?
+    // if (newStartTime < new Date()) { ... }
+
+    updateData.startTime = newStartTime;
+
+    // If shift was OPEN or FILLED (assigned), now it's in progress
+    if (existingShift.status === ShiftStatus.OPEN || existingShift.status === ShiftStatus.FILLED) {
+      newStatus = ShiftStatus.FILLED; // You can rename this to IN_PROGRESS if better
+    }
+  }
+
+  // === HANDLE END TIME ===
+  if (endTime) {
+    const newEndTime = new Date(endTime);
+
+    // Determine effective start time
+    const effectiveStartTime = startTime
+      ? new Date(startTime)
+      : existingShift.startTime;
+
+    if (!effectiveStartTime) {
+      throw new ApiError(400, "Start time must be set before ending the shift");
+    }
+
+    if (newEndTime <= effectiveStartTime) {
+      throw new ApiError(400, "End time must be after start time");
+    }
+
+    updateData.endTime = newEndTime;
+    newStatus = ShiftStatus.COMPLETED;
+  }
+
+  // === UPDATE STATUS ONLY IF CHANGED ===
+  if (newStatus !== existingShift.status) {
+    updateData.status = newStatus;
+  }
+
+  // === FINAL UPDATE ===
+  const shift = await prisma.shift.update({
+    where: { id },
+    data: updateData,
+    include: {
+      createdBy: {
+        select: { id: true, name: true, email: true },
+      },
+      assignedTo: {
+        select: { id: true, name: true, email: true },
+      },
+    },
+  });
+
+  return shift;
+};
+
 const deleteShift = async (id: string) => {
   const shift = await prisma.shift.findUnique({
     where: {
@@ -133,10 +226,63 @@ const deleteShift = async (id: string) => {
   return shift;
 };
 
+const shiftStartandEndTime = async (id: string) => {
+  const shift = await prisma.shift.findUnique({
+    where: {
+      id,
+    },
+    select: {
+      id: true,
+      name: true,
+      description: true,
+      date: true,
+      startTime: true,
+      endTime: true,
+      location: true,
+      department: true,
+      status: true,
+      maxSlots: true,
+      filledSlots: true,
+      moneyPaid: true,
+      createdById: true,
+      assignedToId: true,
+      createdAt: true,
+      updatedAt: true,
+      requests: {
+        include: {
+          user: {
+            select: {
+              id: true,
+              name: true,
+              email: true,
+              profileImage: true,
+              address: true,
+              role: true,
+              workLocation: true,
+              joiningDate: true,
+              leavingDate: true,
+              employmentType: true,
+              experience: true,
+              phoneNumber: true,
+            },
+          },
+        },
+      },
+    },
+  });
+
+  if (!shift) {
+    throw new ApiError(400, "Shift not found");
+  }
+
+  return shift;
+};
+
 export const ShiftServices = {
   createShift,
   getAllShifts,
   getSingleShift,
   updateShift,
   deleteShift,
+  updateShiftStartTimeEndTime,
 };
