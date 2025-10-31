@@ -1,54 +1,31 @@
-import alertQueue from "./alert.queue";
+// modules/alert/scheduler.ts
 import prisma from "../../shared/prisma";
-import alertService from "./alert.service";
+import alertQueue from "./alert.queue";
+import { scheduleShiftAlerts } from "./alert.service";
 
-const SCAN_INTERVAL_MS = 60 * 1000; // scan every minute
-// Do not schedule shifts that started too far in the past. This prevents scheduling
-// for stale or misconfigured shifts (e.g. startTime months ago but endTime in future).
-const MAX_PAST_START_MS = 24 * 60 * 60 * 1000; // 24 hours
+const SCAN_INTERVAL = 60 * 1000;
+const MAX_PAST = 24 * 60 * 60 * 1000;
 
-/**
- * Scan DB for active/future shifts and schedule per-shift alert repeatable jobs.
- */
 const scanAndSchedule = async () => {
   const now = new Date();
-
-  // Find shifts that haven't ended yet and whose startTime is not older than MAX_PAST_START_MS
-  const earliestAllowedStart = new Date(now.getTime() - MAX_PAST_START_MS);
+  const earliest = new Date(now.getTime() - MAX_PAST);
   const shifts = await prisma.shift.findMany({
     where: {
-      AND: [
-        { endTime: { gt: now } },
-        { startTime: { gte: earliestAllowedStart } },
-      ],
+      AND: [{ endTime: { gt: now } }, { startTime: { gte: earliest } }],
     },
-    select: { id: true, startTime: true, endTime: true },
   });
 
-  const repeatables = await alertQueue.getRepeatableJobs();
-  const existingIds = new Set(repeatables.map((r: any) => r.id));
+  const existingJobs = new Set(
+    (await alertQueue.getRepeatableJobs()).map((j) => j.id)
+  );
 
   for (const s of shifts) {
-    const jobId = `alert:shift:${s.id}`;
-    if (existingIds.has(jobId)) continue;
-    // schedule if not already scheduled
-    try {
-      await alertService.scheduleShiftAlerts(s.id);
-      console.log("Scheduled alerts for shift", s.id);
-    } catch (err) {
-      console.error("Failed to schedule shift alerts for", s.id, err);
-    }
+    if (!existingJobs.has(`alert:shift:${s.id}`))
+      await scheduleShiftAlerts(s.id);
   }
 };
 
-const scheduleAlerts = async () => {
-  // run initial scan
+export const startScheduler = async () => {
   await scanAndSchedule();
-
-  // and then poll periodically to pick up new shifts
-  setInterval(() => {
-    scanAndSchedule().catch((e) => console.error("schedule scan error", e));
-  }, SCAN_INTERVAL_MS);
+  setInterval(scanAndSchedule, SCAN_INTERVAL);
 };
-
-export default scheduleAlerts;
