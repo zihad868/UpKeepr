@@ -18,7 +18,17 @@ export const scheduleShiftAlerts = async (shiftId: string) => {
   if (!shift) return null;
   if (!shift.startTime || !shift.endTime) return null;
 
-  const startDate = new Date(shift.startTime.getTime() + FIFTEEN_MINUTES_MS);
+  const now = new Date();
+  const startPlus15 = new Date(shift.startTime.getTime() + FIFTEEN_MINUTES_MS);
+  let startDate: Date;
+  // If start+15 is in the past, schedule first run shortly (1 minute) so it triggers asap,
+  // then repeat every 3 hours. This handles shifts where the 15-minute mark already passed.
+  if (startPlus15 <= now) {
+    startDate = new Date(now.getTime() + 60 * 1000); // 1 minute from now
+  } else {
+    startDate = startPlus15;
+  }
+
   const endDate = shift.endTime;
 
   // If endDate is before startDate, nothing to schedule

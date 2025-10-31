@@ -3,6 +3,9 @@ import prisma from "../../shared/prisma";
 import alertService from "./alert.service";
 
 const SCAN_INTERVAL_MS = 60 * 1000; // scan every minute
+// Do not schedule shifts that started too far in the past. This prevents scheduling
+// for stale or misconfigured shifts (e.g. startTime months ago but endTime in future).
+const MAX_PAST_START_MS = 24 * 60 * 60 * 1000; // 24 hours
 
 /**
  * Scan DB for active/future shifts and schedule per-shift alert repeatable jobs.
@@ -10,9 +13,15 @@ const SCAN_INTERVAL_MS = 60 * 1000; // scan every minute
 const scanAndSchedule = async () => {
   const now = new Date();
 
-  // Find shifts that haven't ended yet
+  // Find shifts that haven't ended yet and whose startTime is not older than MAX_PAST_START_MS
+  const earliestAllowedStart = new Date(now.getTime() - MAX_PAST_START_MS);
   const shifts = await prisma.shift.findMany({
-    where: { endTime: { gt: now } },
+    where: {
+      AND: [
+        { endTime: { gt: now } },
+        { startTime: { gte: earliestAllowedStart } },
+      ],
+    },
     select: { id: true, startTime: true, endTime: true },
   });
 
