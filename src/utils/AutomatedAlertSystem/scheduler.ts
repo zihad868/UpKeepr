@@ -1,27 +1,44 @@
-// modules/alert/scheduler.ts
 import prisma from "../../shared/prisma";
 import alertQueue from "./alert.queue";
 import { scheduleShiftAlerts } from "./alert.service";
 
-const SCAN_INTERVAL = 60 * 1000;
-const MAX_PAST = 24 * 60 * 60 * 1000;
+const SCAN_INTERVAL = 60 * 1000; // 1 minute
+const ALERT_BEFORE_MINUTES = 2; // shifts starting 2 minutes ago
 
 const scanAndSchedule = async () => {
+  console.log("Scanning and scheduling shift alerts");
+
   const now = new Date();
-  const earliest = new Date(now.getTime() - MAX_PAST);
+
+  // Fetch shifts starting exactly 2 minutes before now
   const shifts = await prisma.shift.findMany({
     where: {
-      AND: [{ endTime: { gt: now } }, { startTime: { gte: earliest } }],
+      startTime: {
+        gte: now, // future shifts only
+      },
+      endTime: {
+        gt: now, // still ongoing
+      },
     },
   });
+
+  console.log("shifts", shifts);
 
   const existingJobs = new Set(
     (await alertQueue.getRepeatableJobs()).map((j) => j.id)
   );
 
   for (const s of shifts) {
-    if (!existingJobs.has(`alert:shift:${s.id}`))
+    console.log(
+      `Scheduling alert for shift ${s.id} - ${new Date().toLocaleString(
+        "en-BD",
+        { timeZone: "Asia/Dhaka" }
+      )}`
+    );
+
+    if (!existingJobs.has(`alert:shift:${s.id}`)) {
       await scheduleShiftAlerts(s.id);
+    }
   }
 };
 
