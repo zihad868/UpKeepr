@@ -2,6 +2,11 @@ import { Shift, ShiftStatus } from "@prisma/client";
 import prisma from "../../../shared/prisma";
 import ApiError from "../../../errors/ApiErrors";
 
+import {
+  scheduleShiftAlerts,
+  removeShiftAlerts,
+} from "../../../utils/AutomatedAlertSystem/alert.service";
+
 const createShift = async (payload: Shift) => {
   // Check if the user exists
   const userExists = await prisma.user.findUnique({
@@ -15,6 +20,17 @@ const createShift = async (payload: Shift) => {
   const shift = await prisma.shift.create({
     data: payload,
   });
+
+  // Schedule notifications if there's a start time and end time
+  if (shift.startTime && shift.endTime) {
+    try {
+      await scheduleShiftAlerts(shift.id);
+    } catch (err) {
+      console.error("Failed to schedule shift alerts:", err);
+      // Don't throw - notification failure shouldn't prevent shift creation
+    }
+  }
+
   return shift;
 };
 
@@ -111,6 +127,22 @@ const updateShift = async (id: string, payload: Partial<Shift>) => {
     data: payload,
   });
 
+  // If start time or end time was updated, reschedule notifications
+  if (payload.startTime || payload.endTime) {
+    try {
+      // First remove any existing scheduled notifications
+      await removeShiftAlerts(id);
+
+      // Then schedule new notifications if we have both times
+      if (shift.startTime && shift.endTime) {
+        await scheduleShiftAlerts(id);
+      }
+    } catch (err) {
+      console.error("Failed to update shift alerts:", err);
+      // Don't throw - notification failure shouldn't prevent shift update
+    }
+  }
+
   return shift;
 };
 
@@ -159,7 +191,10 @@ const updateShiftStartTimeEndTime = async (id: string, payload: any) => {
     updateData.startTime = newStartTime;
 
     // If shift was OPEN or FILLED (assigned), now it's in progress
-    if (existingShift.status === ShiftStatus.OPEN || existingShift.status === ShiftStatus.FILLED) {
+    if (
+      existingShift.status === ShiftStatus.OPEN ||
+      existingShift.status === ShiftStatus.FILLED
+    ) {
       newStatus = ShiftStatus.FILLED; // You can rename this to IN_PROGRESS if better
     }
   }

@@ -3,6 +3,7 @@ import config from "./config";
 
 import prisma from "./shared/prisma";
 import app from "./app";
+import automatedAlertStartup from "./utils/AutomatedAlertSystem/startup";
 
 let server: Server;
 
@@ -14,6 +15,15 @@ async function startServer() {
 
 async function main() {
   await startServer();
+  // Initialize Redis and start automated alert system
+  console.log("Initializing alert system...");
+  try {
+    await automatedAlertStartup();
+    console.log("Alert system initialized successfully");
+  } catch (e) {
+    console.error("Automated alert startup failed:", e);
+    // The startup function will handle fallback internally
+  }
   const exitHandler = () => {
     if (server) {
       server.close(() => {
