@@ -2,7 +2,7 @@
 
 import { isRedisAvailable, redisConnection } from "../../config/redis";
 import { AlertSystemFallback } from "./fallback";
-import "./modules/alert/alert.worker";
+import "./alert.worker";
 import { startScheduler } from "./scheduler";
 
 export const startup = async () => {

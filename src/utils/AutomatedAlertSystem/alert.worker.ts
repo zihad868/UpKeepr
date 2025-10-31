@@ -8,11 +8,31 @@ const worker = new Worker(
   "alert",
   async (job) => {
     const { shiftId } = job.data;
+    console.log(`Processing alert for shift ${shiftId}`);
+
+    // Load shift with all needed data
     const shift = await prisma.shift.findUnique({
       where: { id: shiftId },
-      select: { assignedToId: true },
+      select: {
+        id: true,
+        name: true,
+        startTime: true,
+        endTime: true,
+        assignedToId: true,
+      },
     });
-    if (!shift) return;
+
+    if (!shift) {
+      console.log(`Shift ${shiftId} not found, skipping notification`);
+      return;
+    }
+
+    // Check if shift has ended
+    const now = new Date();
+    if (shift.endTime <= now) {
+      console.log(`Shift ${shiftId} has ended, skipping notification`);
+      return;
+    }
 
     const recipients = new Set<string>();
     if (shift.assignedToId) recipients.add(shift.assignedToId);
