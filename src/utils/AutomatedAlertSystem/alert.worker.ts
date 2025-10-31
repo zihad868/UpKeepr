@@ -57,21 +57,12 @@ const worker = new Worker(
 
         await prisma.$transaction(async (tx) => {
           // Create notification (sends FCM if token present)
-          await NotificationServices.createNotification(
-            tx as any,
+          await NotificationServices.alertNotification(
             userId,
             shiftId,
             "SHIFT_ALERT",
             fcmToken || undefined
           );
-
-          // Create an alertNotification record
-          await tx.alertNotification.create({
-            data: {
-              userId,
-              note: `Shift ${shift.name} is in progress`,
-            },
-          });
         });
       } catch (err) {
         console.error("Alert worker error for user", userId, err);

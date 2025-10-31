@@ -60,6 +60,60 @@ const createNotification = async (
   }
 };
 
+const alertNotification = async (
+  userId: string,
+  shiftId: string,
+  notificationType: string,
+  fcmToken?: string
+) => {
+  console.log("notification");
+
+  if (!fcmToken) {
+    console.log("Fcm token null");
+    return {
+      message: "Fcm token null",
+      userId,
+      shiftId,
+      notificationType,
+    };
+  }
+
+  const message = {
+    notification: {
+      title: "Shift Alert Notification",
+      body: `You have a ${notificationType} alert for shift ${shiftId}`,
+    },
+    data: {
+      userId: userId,
+      shiftId: shiftId,
+      notificationType: notificationType,
+    },
+    android: {
+      notification: {
+        channelId: "default_channel",
+        sound: "notification_sound",
+      },
+    },
+    apns: {
+      payload: {
+        aps: {
+          sound: "notification_sound.aiff",
+        },
+      },
+    },
+    token: fcmToken,
+  };
+
+  try {
+    await admin.messaging().send(message);
+    console.log(`Notification sent to user ${userId} for shift ${shiftId}`);
+    return { userId, shiftId, notificationType };
+  } catch (error) {
+    console.error("FCM send error:", error);
+    return { userId, shiftId, notificationType };
+  }
+};
+
 const getProfessionalNotifications = async (userId: string, query: any) => {
   const { page = 1, limit = 10 } = query;
 
@@ -110,5 +164,6 @@ const getProfessionalNotifications = async (userId: string, query: any) => {
 
 export const NotificationServices = {
   createNotification,
+  alertNotification,
   getProfessionalNotifications,
 };
