@@ -1,9 +1,7 @@
-import { PrismaClient } from "@prisma/client";
 import { NotificationServices } from "../../app/modules/Notification/notification.service";
+import prisma from "../../shared/prisma";
 
-const prisma = new PrismaClient();
-
-// Fallback implementation using node-cron instead of Redis/BullMQ
+// Fallback implementation using periodic DB scans instead of Redis/BullMQ
 export class AlertSystemFallback {
   private static instance: AlertSystemFallback;
   private checkInterval: NodeJS.Timeout | null = null;
@@ -43,27 +41,13 @@ export class AlertSystemFallback {
     const THREE_HOURS = 3 * 60 * 60 * 1000;
 
     try {
-      // Find active shifts that need notifications
+      // Select active shifts which have started at least 15 minutes ago and not ended yet.
+      // We'll apply precise timing/filtering per-shift below.
       const shifts = await prisma.shift.findMany({
         where: {
           AND: [
-            { endTime: { gt: now } }, // Not ended
-            {
-              OR: [
-                // First notification (15min after start)
-                {
-                  startTime: {
-                    lte: new Date(now.getTime() - FIFTEEN_MINUTES),
-                  },
-                },
-                // Subsequent notifications (every 3 hours)
-                {
-                  startTime: {
-                    lte: new Date(now.getTime() - THREE_HOURS),
-                  },
-                },
-              ],
-            },
+            { endTime: { gt: now } },
+            { startTime: { lte: new Date(now.getTime() - FIFTEEN_MINUTES) } },
           ],
         },
         include: {
@@ -88,6 +72,24 @@ export class AlertSystemFallback {
           recipients.add(request.userId);
         }
 
+        // Determine if we should send a notification now:
+        // - First notification: when now >= startTime + 15min
+        // - Subsequent: every 3 hours after that. We'll trigger if the time since (start+15min)
+        //   modulo 3 hours is within our scan interval so we don't spam.
+        const startPlus15 = new Date(
+          shift.startTime.getTime() + FIFTEEN_MINUTES
+        );
+        const delta = now.getTime() - startPlus15.getTime();
+        if (delta < 0) continue; // not yet time for first reminder
+
+        // trigger window: within one scan interval
+        const scanWindow = AlertSystemFallback.SCAN_INTERVAL;
+        const mod = delta % THREE_HOURS;
+        if (mod > scanWindow) {
+          // not within the trigger window for a repeated reminder
+          continue;
+        }
+
         // Send notifications to all recipients
         for (const userId of Array.from(recipients)) {
           try {
@@ -96,17 +98,16 @@ export class AlertSystemFallback {
             });
             if (!user) continue;
 
+            // Create DB records in a transaction, then send FCM
             await prisma.$transaction(async (tx) => {
-              // Create notification record and send FCM
-              await NotificationServices.createNotification(
-                tx as any,
-                userId,
-                shift.id,
-                "SHIFT_ALERT",
-                user.fcmToken || undefined
-              );
+              await tx.notification.create({
+                data: {
+                  userId,
+                  shiftId: shift.id,
+                  notificationType: "SHIFT_ALERT",
+                },
+              });
 
-              // Create alert notification record
               await tx.alertNotification.create({
                 data: {
                   userId,
@@ -114,6 +115,18 @@ export class AlertSystemFallback {
                 },
               });
             });
+
+            // Send FCM if token available (non-blocking on DB)
+            try {
+              await NotificationServices.alertNotification(
+                user.id,
+                shift.id,
+                "SHIFT_ALERT",
+                user.fcmToken || undefined
+              );
+            } catch (err) {
+              console.warn("Failed to send FCM for user", user.id, err);
+            }
           } catch (err) {
             console.error(
               "Failed to send notification to user",

@@ -1,37 +1,39 @@
-import { Redis } from "ioredis";
 import { redisConnection } from "../../config/redis";
 
-// Helper to ensure Redis is available
-const ensureRedis = () => {
-  if (!redisConnection) {
-    throw new Error('Redis connection not available');
-  }
-  return redisConnection;
-};
+// If Redis is not available we silently no-op so the app still works.
+const getRedis = () => redisConnection || null;
 
-// set recipients cache
 export const setRecipientsCache = async (key: string, recipients: string[]) => {
-  const redis = ensureRedis();
-  await redis.set(key, JSON.stringify(recipients));
+  const redis = getRedis();
+  if (!redis) return; // no-op when Redis unavailable
+  try {
+    await redis.set(key, JSON.stringify(recipients));
+  } catch (err) {
+    console.warn("Failed to set recipients cache", err);
+  }
 };
 
-// get recipients cache
 export const getRecipientsCache = async (key: string) => {
-  const redis = ensureRedis();
-  const raw = await redis.get(key);
-  if (!raw) return [] as string[];
+  const redis = getRedis();
+  if (!redis) return [] as string[];
   try {
+    const raw = await redis.get(key);
+    if (!raw) return [] as string[];
     return JSON.parse(raw) as string[];
   } catch (err) {
+    console.warn("Failed to read recipients cache", err);
     return [] as string[];
   }
 };
 
-// clear recipients cache
 export const clearRecipientsCache = async (key: string) => {
-  if (!key) return;
-  const redis = ensureRedis();
-  await redis.del(key);
+  const redis = getRedis();
+  if (!redis) return;
+  try {
+    await redis.del(key);
+  } catch (err) {
+    console.warn("Failed to clear recipients cache", err);
+  }
 };
 
 export default {

@@ -1,5 +1,4 @@
 import { Worker } from "bullmq";
-import { redisOptions } from "../../config/redis";
 import prisma from "../../shared/prisma";
 import { NotificationServices } from "../../app/modules/Notification/notification.service";
 
@@ -73,8 +72,6 @@ const worker = new Worker(
     connection: {
       host: process.env.REDIS_HOST || "127.0.0.1",
       port: Number(process.env.REDIS_PORT) || 6379,
-      maxRetriesPerRequest: 3,
-      enableReadyCheck: true,
     },
     concurrency: CONCURRENCY,
   }

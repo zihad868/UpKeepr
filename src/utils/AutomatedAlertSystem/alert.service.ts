@@ -16,6 +16,7 @@ const THREE_HOURS_MS = 3 * 60 * 60 * 1000;
 export const scheduleShiftAlerts = async (shiftId: string) => {
   const shift = await prisma.shift.findUnique({ where: { id: shiftId } });
   if (!shift) return null;
+  if (!shift.startTime || !shift.endTime) return null;
 
   const startDate = new Date(shift.startTime.getTime() + FIFTEEN_MINUTES_MS);
   const endDate = shift.endTime;
@@ -25,22 +26,26 @@ export const scheduleShiftAlerts = async (shiftId: string) => {
 
   const jobId = `alert:shift:${shiftId}`;
 
-  // Add repeatable job. BullMQ will start running from startDate, then every 3 hours until endDate
-  await alertQueue.add(
-    "shift-alert",
-    { shiftId },
-    {
-      jobId,
-      repeat: {
-        every: THREE_HOURS_MS,
-        startDate: startDate,
-        endDate: endDate,
-      },
-      removeOnComplete: true,
-    }
-  );
-
-  return jobId;
+  try {
+    // Add repeatable job. BullMQ will start running from startDate, then every 3 hours until endDate
+    await alertQueue.add(
+      "shift-alert",
+      { shiftId },
+      {
+        jobId,
+        repeat: {
+          every: THREE_HOURS_MS,
+          startDate: startDate,
+          endDate: endDate,
+        },
+        removeOnComplete: true,
+      }
+    );
+    return jobId;
+  } catch (err) {
+    console.error("Failed to schedule repeatable job for shift", shiftId, err);
+    return null;
+  }
 };
 
 /**

@@ -1,7 +1,6 @@
 import { Queue } from "bullmq";
-import { redisConnection } from "../../config/redis";
 
-// Create the queue for shift alerts
+// Create the queue for shift alerts. Use simple connection config from env.
 const alertQueue = new Queue("alert", {
   connection: {
     host: process.env.REDIS_HOST || "127.0.0.1",
