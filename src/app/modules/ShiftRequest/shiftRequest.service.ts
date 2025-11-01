@@ -5,6 +5,14 @@ import httpStatus from "http-status";
 import { NotificationServices } from "../Notification/notification.service";
 
 const createShiftRequest = async (payload: ShiftRequest) => {
+  const shiftData = await prisma.shift.findUnique({
+    where: { id: payload.shiftId },
+  });
+
+  if (!shiftData) {
+    throw new ApiError(400, "Shift not found");
+  }
+
   const shift = await prisma.shiftRequest.findUnique({
     where: {
       shiftId_userId: { shiftId: payload.shiftId, userId: payload.userId },
