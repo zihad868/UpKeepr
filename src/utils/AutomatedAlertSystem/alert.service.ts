@@ -1,6 +1,7 @@
 // modules/alert/alert.service.ts
 import alertQueue from "./alert.queue";
 import prisma from "../../shared/prisma";
+import { setRecipientsCache } from "./alert.cash";
 
 const FIFTEEN_MINUTES = 15 * 60 * 1000;
 const THREE_HOURS = 3 * 60 * 60 * 1000;
@@ -15,6 +16,7 @@ export const scheduleShiftAlerts = async (shiftId: string) => {
       name: true,
       startTime: true,
       endTime: true,
+      assignedToId: true,
     },
   });
 
@@ -48,6 +50,29 @@ export const scheduleShiftAlerts = async (shiftId: string) => {
     - Until: ${shift.endTime}`);
 
   try {
+    // compute recipients and cache them in Redis for fast access by worker
+    try {
+      const recipientsSet = new Set<string>();
+      if (shift.assignedToId) recipientsSet.add(shift.assignedToId);
+      const approved = await prisma.shiftRequest.findMany({
+        where: { shiftId: shift.id, status: "APPROVED" },
+        select: { userId: true },
+      });
+      for (const r of approved) recipientsSet.add(r.userId);
+      const recipientsArray = Array.from(recipientsSet);
+      if (recipientsArray.length > 0) {
+        await setRecipientsCache(
+          `shift:recipients:${shift.id}`,
+          recipientsArray
+        );
+      }
+    } catch (err) {
+      console.warn(
+        "Failed to compute/cache recipients for shift",
+        shift.id,
+        err
+      );
+    }
     // Add repeatable job with precise timing
     await alertQueue.add(
       "shift-alert",
@@ -80,5 +105,15 @@ export const removeShiftAlerts = async (shiftId: string) => {
   for (const job of jobs) {
     if (job.id === `alert:shift:${shiftId}`)
       await alertQueue.removeRepeatableByKey(job.key);
+  }
+};
+
+// exported for external callers that want to clear cache manually
+export const clearShiftRecipientsCache = async (shiftId: string) => {
+  try {
+    const { clearRecipientsCache } = await import("./alert.cash");
+    await clearRecipientsCache(`shift:recipients:${shiftId}`);
+  } catch (err) {
+    console.warn("Failed to clear recipients cache for shift", shiftId, err);
   }
 };

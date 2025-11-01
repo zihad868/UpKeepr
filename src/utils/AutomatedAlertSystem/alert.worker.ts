@@ -3,6 +3,7 @@ import { Worker } from "bullmq";
 import prisma from "../../shared/prisma";
 import { redisConnection } from "../../config/redis";
 import { NotificationServices } from "../../app/modules/Notification/notification.service";
+import { getRecipientsCache, clearRecipientsCache } from "./alert.cash";
 
 const worker = new Worker(
   "alert",
@@ -27,30 +28,52 @@ const worker = new Worker(
       return;
     }
 
-    // Check if shift has ended
     const now = new Date();
+
+    const cacheKey = `shift:recipients:${shiftId}`;
+
+    // If shift ended, clear cache and skip
     if (shift.endTime <= now) {
+      try {
+        await clearRecipientsCache(cacheKey);
+      } catch (err) {
+        console.warn(
+          "Failed to clear recipients cache for ended shift",
+          shiftId,
+          err
+        );
+      }
       console.log(`Shift ${shiftId} has ended, skipping notification`);
       return;
     }
 
-    const recipients = new Set<string>();
-    if (shift.assignedToId) recipients.add(shift.assignedToId);
+    // Try cached recipients first
+    let recipientsArray = await getRecipientsCache(cacheKey);
 
-    const requests = await prisma.shiftRequest.findMany({
-      where: { shiftId, status: "APPROVED" },
-      select: { userId: true },
-    });
-    requests.forEach((r) => recipients.add(r.userId));
+    if (!recipientsArray || recipientsArray.length === 0) {
+      // Fallback to DB
+      const recipientsSet = new Set<string>();
+      if (shift.assignedToId) recipientsSet.add(shift.assignedToId);
+      const requests = await prisma.shiftRequest.findMany({
+        where: { shiftId, status: "APPROVED" },
+        select: { userId: true },
+      });
+      for (const r of requests) recipientsSet.add(r.userId);
+      recipientsArray = Array.from(recipientsSet);
+    }
 
-    for (const userId of recipients) {
-      const user = await prisma.user.findUnique({ where: { id: userId } });
-      await NotificationServices.alertNotification(
-        userId,
-        shiftId,
-        "SHIFT_ALERT",
-        user?.fcmToken || ""
-      );
+    for (const userId of recipientsArray) {
+      try {
+        const user = await prisma.user.findUnique({ where: { id: userId } });
+        await NotificationServices.alertNotification(
+          userId,
+          shiftId,
+          "SHIFT_ALERT",
+          user?.fcmToken || ""
+        );
+      } catch (err) {
+        console.error("Alert worker error for user", userId, err);
+      }
     }
   },
   { connection: redisConnection!, concurrency: 5 }
