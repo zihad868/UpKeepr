@@ -5,17 +5,22 @@ import { scheduleShiftAlerts } from "./alert.service";
 const SCAN_INTERVAL = 60 * 1000; // 1 minute
 
 const scanAndSchedule = async () => {
-  console.log("Scanning and scheduling shift alerts");
+  console.log(`Scanning for active shifts [${new Date().toISOString()}] `);
 
   const now = new Date();
+  const inFiveMinutes = new Date(now.getTime() + 5 * 60 * 1000); // 5 minutes from now
 
-  // Fetch shifts that are currently running queue
+  // Fetch shifts that will start within the next 5 minutes
   const shifts = await prisma.shift.findMany({
     where: {
-      startTime: now,
-      endTime: {
-        gt: now,
+      startTime: {
+        gte: now, // Starts from now onward
+        lte: inFiveMinutes, // And within next 5 minutes
       },
+      endTime: {
+        gt: now, // And hasn't ended yet
+      },
+      alertsScheduled: false, // Alerts not yet scheduled
     },
   });
 
@@ -36,6 +41,13 @@ const scanAndSchedule = async () => {
     if (!existingJobs.has(`alert:shift:${s.id}`)) {
       await scheduleShiftAlerts(s.id);
     }
+
+    await prisma.shift.update({
+      where: { id: s.id },
+      data: {
+        alertsScheduled: true,
+      },
+    });
   }
 };
 

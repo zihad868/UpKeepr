@@ -72,22 +72,23 @@ model Subscription {
 }
 
 model Shift {
-  id           String      @id @default(cuid())
-  name         String
-  description  String?
-  date         DateTime
-  startTime    DateTime
-  endTime      DateTime
-  location     String
-  department   String
-  moneyPaid    Float       @default(0)
-  status       ShiftStatus @default(OPEN)
-  maxSlots     Int         @default(1)
-  filledSlots  Int         @default(0)
-  createdById  String
-  assignedToId String?
-  createdAt    DateTime    @default(now())
-  updatedAt    DateTime    @updatedAt
+  id              String      @id @default(cuid())
+  name            String
+  description     String?
+  date            DateTime
+  startTime       DateTime
+  endTime         DateTime
+  location        String
+  department      String
+  moneyPaid       Float       @default(0)
+  status          ShiftStatus @default(OPEN)
+  maxSlots        Int         @default(1)
+  filledSlots     Int         @default(0)
+  createdById     String
+  assignedToId    String?
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
+  alertsScheduled Boolean     @default(false)
 
   // Relations
   createdBy    User           @relation("ShiftCreator", fields: [createdById], references: [id])
@@ -132,14 +133,14 @@ model Notification {
 }
 
 model Feedback {
-  id        String   @id @default(cuid())
-  userId    String
+  id          String   @id @default(cuid())
+  userId      String
   designation String
-  rating    String
-  mostUseful String
-  feedback  String
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt 
+  rating      String
+  mostUseful  String
+  feedback    String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
 }
 
 model AlertNotification {
