@@ -3,21 +3,18 @@ import alertQueue from "./alert.queue";
 import { scheduleShiftAlerts } from "./alert.service";
 
 const SCAN_INTERVAL = 60 * 1000; // 1 minute
-const ALERT_BEFORE_MINUTES = 2; // shifts starting 2 minutes ago
 
 const scanAndSchedule = async () => {
   console.log("Scanning and scheduling shift alerts");
 
   const now = new Date();
 
-  // Fetch shifts starting exactly 2 minutes before now
+  // Fetch shifts that are currently running queue
   const shifts = await prisma.shift.findMany({
     where: {
-      startTime: {
-        gte: now, // future shifts only
-      },
+      startTime: now,
       endTime: {
-        gt: now, // still ongoing
+        gt: now,
       },
     },
   });
