@@ -31,11 +31,10 @@ export const scheduleShiftAlerts = async (shiftId: string) => {
   );
   const now = new Date();
 
-  // If first notification time is in the past but shift hasn't ended
-  const startDate =
-    firstNotificationTime <= now
-      ? new Date(now.getTime() + 60 * 1000) // Schedule soon (1 min from now)
-      : firstNotificationTime; // Schedule at exact start+15min
+  // For testing: Schedule first notification in 1 minute, then every 3 minutes
+  const startDate = new Date(now.getTime() + 60 * 1000); // 1 minute from now
+  const testMode = process.env.NODE_ENV === "development";
+  const repeatInterval = testMode ? 3 * 60 * 1000 : THREE_HOURS; // 3 minutes in test mode
 
   if (shift.endTime <= startDate) {
     console.log(
