@@ -6,6 +6,7 @@ import path from "path";
 import { ShiftRequestRoutes } from "../modules/ShiftRequest/shiftRequest.route";
 import { NotificationRoutes } from "../modules/Notification/notification.routes";
 import { FeedbackRoutes } from "../modules/Feedback/feedback.route";
+import { HelpCenterRoutes } from "../modules/HelpCenter/helpCenter.routes";
 
 const router = express.Router();
 
@@ -32,8 +33,12 @@ const moduleRoutes = [
   },
   {
     path: "/feedback",
-    route: FeedbackRoutes
-  }
+    route: FeedbackRoutes,
+  },
+  {
+    path: "/help-center",
+    route: HelpCenterRoutes,
+  },
 ];
 
 moduleRoutes.forEach((route) => router.use(route.path, route.route));
