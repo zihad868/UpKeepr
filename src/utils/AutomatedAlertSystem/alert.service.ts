@@ -31,10 +31,17 @@ export const scheduleShiftAlerts = async (shiftId: string) => {
   );
   const now = new Date();
 
-  // For testing: Schedule first notification in 1 minute, then every 3 minutes
-  const startDate = new Date(now.getTime() + 60 * 1000); // 1 minute from now
   const testMode = process.env.NODE_ENV === "development";
   const repeatInterval = testMode ? 3 * 60 * 1000 : THREE_HOURS; // 3 minutes in test mode
+
+  // Calculate the actual startDate:
+  // - In test mode use now + 1 minute to make testing fast
+  // - Otherwise use startTime + 15min (or soon if that's already in the past)
+  const startDate = testMode
+    ? new Date(now.getTime() + 60 * 1000)
+    : firstNotificationTime <= now
+    ? new Date(now.getTime() + 60 * 1000)
+    : firstNotificationTime;
 
   if (shift.endTime <= startDate) {
     console.log(
@@ -45,7 +52,9 @@ export const scheduleShiftAlerts = async (shiftId: string) => {
 
   console.log(`Scheduling notifications for shift ${shift.name}:
     - First notification at: ${startDate}
-    - Repeat every: ${THREE_HOURS / (60 * 60 * 1000)} hours
+    - Repeat every: ${
+      testMode ? "3 minutes (test)" : THREE_HOURS / (60 * 60 * 1000) + " hours"
+    }
     - Until: ${shift.endTime}`);
 
   try {
@@ -83,7 +92,7 @@ export const scheduleShiftAlerts = async (shiftId: string) => {
       {
         jobId: `alert:shift:${shiftId}`,
         repeat: {
-          every: THREE_HOURS,
+          every: repeatInterval,
           startDate: startDate,
           endDate: shift.endTime,
         },
