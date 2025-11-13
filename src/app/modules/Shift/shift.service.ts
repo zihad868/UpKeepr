@@ -314,6 +314,52 @@ const shiftStartandEndTime = async (id: string) => {
   return shift;
 };
 
+const getMyShiftsByDate = async (createdById: string, dateStr: string) => {
+  // Parse and construct start/end of the day in UTC (or local, depending on your app's timezone policy)
+  // ⚠️ Adjust timezone handling if your app uses local time (e.g., new Date(`${dateStr}T00:00:00+06:00`) for +06)
+
+  const startOfDay = new Date(`${dateStr}T00:00:00.000Z`);
+  const endOfDay = new Date(`${dateStr}T23:59:59.999Z`);
+
+  const shifts = await prisma.shift.findMany({
+    where: {
+      createdById,
+      date: {
+        gte: startOfDay,
+        lte: endOfDay,
+      },
+    },
+    orderBy: {
+      startTime: 'asc',
+    },
+    include: {
+      assignedTo: {
+        select: {
+          id: true,
+          name: true,
+          email: true,
+          profileImage: true,
+          designation: true,
+        },
+      },
+      requests: {
+        include: {
+          user: {
+            select: {
+              id: true,
+              name: true,
+              email: true,
+              profileImage: true,
+            },
+          },
+        },
+      },
+    },
+  });
+
+  return shifts;
+};
+
 export const ShiftServices = {
   createShift,
   getAllShifts,
@@ -321,4 +367,6 @@ export const ShiftServices = {
   updateShift,
   deleteShift,
   updateShiftStartTimeEndTime,
+  shiftStartandEndTime,
+  getMyShiftsByDate,
 };

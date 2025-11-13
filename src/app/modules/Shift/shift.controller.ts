@@ -1,3 +1,4 @@
+import ApiError from "../../../errors/ApiErrors";
 import catchAsync from "../../../shared/catchAsync"
 import sendResponse from "../../../shared/sendResponse"
 import { ShiftServices } from "./shift.service"
@@ -73,11 +74,33 @@ const deleteShift = catchAsync(async (req, res) => {
   })
 })
 
+const getMyShiftsByDate = catchAsync(async (req, res) => {
+  const { date } = req.query; // Expected format: YYYY-MM-DD (e.g., "2025-11-13")
+
+  if (!date || typeof date !== 'string') {
+    throw new ApiError(400, "Date query parameter is required (format: YYYY-MM-DD)");
+  }
+
+  // Validate date format (basic ISO date check)
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+    throw new ApiError(400, "Invalid date format. Use YYYY-MM-DD.");
+  }
+
+  const shifts = await ShiftServices.getMyShiftsByDate(req.user.id, date);
+
+  sendResponse(res, {
+    statusCode: 200,
+    message: "Shifts retrieved successfully",
+    data: shifts,
+  });
+});
+
 export const ShiftControllers = {
   createShift,
   getAllShifts,
   getSingleShift,
   updateShift,
   deleteShift,
-  updateShiftStartTimeEndTime
+  updateShiftStartTimeEndTime,
+  getMyShiftsByDate,  
 }
