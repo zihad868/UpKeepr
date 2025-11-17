@@ -1,21 +1,31 @@
 import ApiError from "../../../errors/ApiErrors";
 import catchAsync from "../../../shared/catchAsync"
 import sendResponse from "../../../shared/sendResponse"
-import { ShiftServices } from "./shift.service"
+import { createShift, ShiftServices } from "./shift.service"
 
-const createShift = catchAsync(async (req, res) => {
-  const body = {
-    createdById: req.user.id,
-    ...req.body,
-  };
-  const shift = await ShiftServices.createShift( body)
+export const createShiftHandler = catchAsync(async (req, res) => {
+  const raw = req.body;
+
+  // ---------- Allow bulk create ----------
+  const payloads = Array.isArray(raw) ? raw : [raw];
+
+  const results = await Promise.all(
+    payloads.map(item =>
+      ShiftServices.createShift({
+        ...item,
+        createdById: req.user.id,
+      })
+    )
+  );
 
   sendResponse(res, {
-    statusCode: 200,
-    message: "Shift created successfully",
-    data: shift,
-  })
-})
+    statusCode: Array.isArray(raw) ? 201 : 200,
+    message: Array.isArray(raw)
+      ? `${results.length} shifts created`
+      : 'Shift created successfully',
+    data: Array.isArray(raw) ? results : results[0],
+  });
+});
 
 const getAllShifts = catchAsync(async (req, res) => {
   const shifts = await ShiftServices.getAllShifts(req.query)

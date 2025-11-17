@@ -6,29 +6,59 @@ import {
   scheduleShiftAlerts,
   removeShiftAlerts,
 } from "../../../utils/AutomatedAlertSystem/alert.service";
+import { toUtcDate, toUtcDateTime } from "../../utils/date";
 
-const createShift = async (payload: Shift) => {
-  // Check if the user exists
+interface ShiftPayload {
+  name: string;
+  description?: string;
+  date: string;          // ISO string
+  startTime: string;     // ISO string
+  endTime: string;       // ISO string
+  location: string;
+  department: string;
+  maxSlots?: number;
+  moneyPaid?: number;
+  createdById: string;
+}
+
+export const createShift = async (payload: ShiftPayload) => {
+  // ---------- 1. Normalise dates ----------
+  const date = toUtcDate(payload.date);                     // 2026-01-15T00:00:00.000Z → UTC midnight
+  const startTime = toUtcDateTime(payload.startTime);       // keep exact time in UTC
+  const endTime = toUtcDateTime(payload.endTime);
+
+  // ---------- 2. Optional business rule (future limit) ----------
+  const MAX_YEARS_AHEAD = 5;
+  const maxAllowed = new Date();
+  maxAllowed.setFullYear(maxAllowed.getFullYear() + MAX_YEARS_AHEAD);
+
+  if (date > maxAllowed) {
+    throw new ApiError(400, `Shift date cannot be more than ${MAX_YEARS_AHEAD} years in the future`);
+  }
+
+  // ---------- 3. User existence ----------
   const userExists = await prisma.user.findUnique({
     where: { id: payload.createdById },
   });
+  if (!userExists) throw new ApiError(400, 'User not found');
 
-  if (!userExists) {
-    throw new ApiError(400, "User not found");
-  }
-
+  // ---------- 4. Create ----------
   const shift = await prisma.shift.create({
-    data: payload,
+    data: {
+      ...payload,
+      date,
+      startTime,
+      endTime,
+      maxSlots: payload.maxSlots ?? 1,
+      moneyPaid: payload.moneyPaid ?? 0,
+    },
   });
 
-  // Schedule notifications if there's a start time and end time
+  // ---------- 5. Alerts (fire-and-forget) ----------
   if (shift.startTime && shift.endTime) {
-    try {
-      await scheduleShiftAlerts(shift.id);
-    } catch (err) {
-      console.error("Failed to schedule shift alerts:", err);
-      // Don't throw - notification failure shouldn't prevent shift creation
-    }
+    scheduleShiftAlerts(shift.id).catch(err =>
+      console.error('Failed to schedule shift alerts:', err)
+    );
   }
 
   return shift;
