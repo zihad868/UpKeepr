@@ -6,60 +6,33 @@ import {
   scheduleShiftAlerts,
   removeShiftAlerts,
 } from "../../../utils/AutomatedAlertSystem/alert.service";
-import { toUtcDate, toUtcDateTime } from "../../utils/date";
+import { TShiftPayload } from "./shift.interface";
+import httpStatus from "http-status";
 
-interface ShiftPayload {
-  name: string;
-  description?: string;
-  date: string;          // ISO string
-  startTime: string;     // ISO string
-  endTime: string;       // ISO string
-  location: string;
-  department: string;
-  maxSlots?: number;
-  moneyPaid?: number;
-  createdById: string;
-}
-
-export const createShift = async (payload: ShiftPayload) => {
-  // ---------- 1. Normalise dates ----------
-  const date = toUtcDate(payload.date);                     // 2026-01-15T00:00:00.000Z → UTC midnight
-  const startTime = toUtcDateTime(payload.startTime);       // keep exact time in UTC
-  const endTime = toUtcDateTime(payload.endTime);
-
-  // ---------- 2. Optional business rule (future limit) ----------
-  const MAX_YEARS_AHEAD = 5;
-  const maxAllowed = new Date();
-  maxAllowed.setFullYear(maxAllowed.getFullYear() + MAX_YEARS_AHEAD);
-
-  if (date > maxAllowed) {
-    throw new ApiError(400, `Shift date cannot be more than ${MAX_YEARS_AHEAD} years in the future`);
-  }
-
-  // ---------- 3. User existence ----------
+export const createShift = async (
+  createdById: string,
+  payload: TShiftPayload
+) => {
   const userExists = await prisma.user.findUnique({
-    where: { id: payload.createdById },
+    where: { id: createdById },
   });
-  if (!userExists) throw new ApiError(400, 'User not found');
+  if (!userExists) throw new ApiError(httpStatus.NOT_FOUND, "User not found");
 
   // ---------- 4. Create ----------
   const shift = await prisma.shift.create({
     data: {
-      ...payload,
-      date,
-      startTime,
-      endTime,
+      name: payload.name,
+      description: payload.description,
+      date: payload.date,
+      startTime: payload.startTime,
+      endTime: payload.endTime,
+      location: payload.location,
+      department: payload.department,
       maxSlots: payload.maxSlots ?? 1,
       moneyPaid: payload.moneyPaid ?? 0,
+      createdById: userExists.id,
     },
   });
-
-  // ---------- 5. Alerts (fire-and-forget) ----------
-  if (shift.startTime && shift.endTime) {
-    scheduleShiftAlerts(shift.id).catch(err =>
-      console.error('Failed to schedule shift alerts:', err)
-    );
-  }
 
   return shift;
 };
@@ -360,7 +333,7 @@ const getMyShiftsByDate = async (createdById: string, dateStr: string) => {
       },
     },
     orderBy: {
-      startTime: 'asc',
+      startTime: "asc",
     },
     include: {
       assignedTo: {
