@@ -184,6 +184,7 @@ enum SubscriptionStatus {
 enum ShiftStatus {
   OPEN
   FILLED
+  WORKING
   CANCELLED
   COMPLETED
 }
