@@ -1,3 +1,4 @@
+import { SortOrder } from './../../../../node_modules/.prisma/client/index.d';
 import { ShiftRequest, ShiftRequestStatus, ShiftStatus } from "@prisma/client";
 import prisma from "../../../shared/prisma";
 import ApiError from "../../../errors/ApiErrors";
@@ -48,6 +49,17 @@ const getAllShiftRequests = async (query: any) => {
     where: whereConditions,
     skip,
     take,
+    include: {
+      user: {
+        select: {
+          id: true,
+          name: true,
+          email: true,
+         
+        },
+      },
+    },
+  
   });
 
   return {
@@ -73,6 +85,16 @@ const getSingleShiftRequest = async (id: string) => {
   }
 
   return shiftRequest;
+};
+
+const getMyShiftRequests = async (userId: string) => {
+  const shiftRequests = await prisma.shiftRequest.findMany({
+    where: {
+      userId,
+    },
+  });
+
+  return shiftRequests;
 };
 
 const updateShiftRequest = async (
@@ -137,24 +159,13 @@ const approveRejectShiftRequest = async (
 
     // 2. Handle APPROVE
     if (action === "APPROVE") {
-      // Check if slots are available
-      if (shift.filledSlots >= shift.maxSlots) {
-        throw new ApiError(
-          httpStatus.BAD_REQUEST,
-          "No slots available for this shift"
-        );
-      }
-
       // Update shift: assign user + increment filled slots
       await tx.shift.update({
         where: { id: shift.id },
         data: {
           assignedToId: request.userId,
           filledSlots: { increment: 1 },
-          status:
-            shift.filledSlots + 1 >= shift.maxSlots
-              ? ShiftStatus.FILLED
-              : shift.status,
+          status: ShiftStatus.FILLED, // Update the shift status to WORKING
         },
       });
 
@@ -225,4 +236,5 @@ export const ShiftRequestServices = {
   updateShiftRequest,
   deleteShiftRequest,
   approveRejectShiftRequest,
+  getMyShiftRequests,
 };

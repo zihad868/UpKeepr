@@ -25,6 +25,12 @@ router.get(
   auth(),
   AuthController.getMyShifts // ← NEW ROUTE
 );
+
+router.get(
+  "/manager-shift",
+  auth(),
+  AuthController.getManagerShift
+);
 router.post(
   "/verify-otp",
 

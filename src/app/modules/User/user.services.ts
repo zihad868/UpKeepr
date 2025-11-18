@@ -4,7 +4,7 @@ import { IUser, IUserFilterRequest } from "./user.interface";
 import * as bcrypt from "bcrypt";
 import { IPaginationOptions } from "../../../interfaces/paginations";
 import { paginationHelper } from "../../../helpers/paginationHelper";
-import { Prisma, User, UserRole, UserStatus } from "@prisma/client";
+import { Prisma, ShiftStatus, User, UserRole, UserStatus } from "@prisma/client";
 import { userSearchAbleFields } from "./user.costant";
 import config from "../../../config";
 import httpStatus from "http-status";
@@ -308,48 +308,98 @@ const resendOtp = async (email: string) => {
 };
 
 const professionalStats = async (userId: string) => {
-  const totalApplied = await prisma.shiftRequest.count({
-    where: {
-      userId,
-    },
-  });
-
-  const totakBoked = await prisma.shiftRequest.count({
-    where: {
-      userId,
-      status: "APPROVED",
-    },
-  });
-
-  const worked = await prisma.shiftRequest.count({
-    where: {
-      userId,
-      status: "APPROVED",
-      shift: {
-        startTime: {
-          lt: new Date(),
+  const [totalApplied, totalAssigned, upcoming, working, completed] =
+    await Promise.all([
+      // Total Applied: যতগুলো shift এ apply করেছি (ShiftRequest থেকে)
+      prisma.shiftRequest.count({
+        where: {
+          userId,
         },
-      },
-    },
-  });
+      }),
 
-  return { totalApplied, totakBoked, worked };
+      // Total Assigned: যতগুলো shift এ assign হয়েছি (Shift থেকে)
+      prisma.shift.count({
+        where: {
+          assignedToId: userId,
+        },
+      }),
+
+      // Upcoming: FILLED status
+      prisma.shift.count({
+        where: {
+          assignedToId: userId,
+          status: ShiftStatus.FILLED,
+        },
+      }),
+
+      // Working: WORKING status
+      prisma.shift.count({
+        where: {
+          assignedToId: userId,
+          status: ShiftStatus.WORKING,
+        },
+      }),
+
+      // Completed: COMPLETED status
+      prisma.shift.count({
+        where: {
+          assignedToId: userId,
+          status: ShiftStatus.COMPLETED,
+        },
+      }),
+    ]);
+
+  return {
+    totalApplied, // মোট apply করা (ShiftRequest)
+    totalAssigned, // মোট assigned হওয়া (Shift)
+    upcoming, // FILLED
+    working, // WORKING
+    completed, // COMPLETED
+  };
 };
 
 const managerStats = async (userId: string) => {
-  const shiftCount = await prisma.shift.count({
+  // Get all shifts created by this manager
+  const shifts = await prisma.shift.findMany({
     where: {
       createdById: userId,
     },
-  });
-
-  const totalEmployees = await prisma.user.count({
-    where: {
-      role: "PROFESSIONAL",
+    select: {
+      id: true,
+      status: true,
+      assignedToId: true,
     },
   });
 
-  return { shiftCount, totalEmployees };
+  // Calculate unique employees
+  const activeEmployeeIds = new Set<string>();
+  const inactiveEmployeeIds = new Set<string>();
+  const statusCount: Record<string, number> = {};
+
+  shifts.forEach((shift) => {
+    // Count by status
+    statusCount[shift.status] = (statusCount[shift.status] || 0) + 1;
+
+    // Count unique employees
+    if (shift.assignedToId) {
+      if (shift.status === ShiftStatus.WORKING) {
+        activeEmployeeIds.add(shift.assignedToId);
+      }
+      if (
+        shift.status === ShiftStatus.FILLED ||
+        shift.status === ShiftStatus.COMPLETED
+      ) {
+        inactiveEmployeeIds.add(shift.assignedToId);
+      }
+    }
+  });
+
+  return {
+    activeEmployees: activeEmployeeIds.size, // unique WORKING employees
+    inactiveEmployees: inactiveEmployeeIds.size, // unique FILLED/COMPLETED employees
+    totalCreatedShifts: shifts.length,
+    shiftBreakdown: statusCount,
+  };
 };
 export const userService = {
   createUserIntoDb,

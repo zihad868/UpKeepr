@@ -4,7 +4,7 @@ import { jwtHelpers } from "../../../helpers/jwtHelpers";
 import prisma from "../../../shared/prisma";
 import * as bcrypt from "bcrypt";
 import ApiError from "../../../errors/ApiErrors";
-import { UserStatus } from "@prisma/client";
+import { ShiftRequestStatus, ShiftStatus, UserStatus } from "@prisma/client";
 import httpStatus from "http-status";
 import { sendEmail } from "../../utils/sendEmail";
 import { userService } from "../User/user.services";
@@ -79,82 +79,91 @@ const getMyProfile = async (userId: string) => {
 }
 
 const getMyShifts = async (userId: string) => {
-  // Get ALL shifts for this user (requested + assigned)
   const [requestedShifts, assignedShifts] = await Promise.all([
-    // 1. All REQUESTED shifts (pending + approved)
     prisma.shiftRequest.findMany({
-      where: {
-        userId,
-        status: {
-          in: ["PENDING", "APPROVED"],
-        },
-      },
+      where: { userId },
       include: {
         shift: {
           include: {
             createdBy: {
-              select: { id: true, name: true, email: true },
+              select: { id: true, name: true, email: true, profileImage: true },
             },
           },
         },
       },
+      orderBy: { createdAt: 'desc' },
     }),
 
-    // 2. All ASSIGNED shifts
     prisma.shift.findMany({
-      where: {
-        assignedToId: userId,
-      },
+      where: { assignedToId: userId },
       include: {
         createdBy: {
-          select: { id: true, name: true, email: true },
+          select: { id: true, name: true, email: true, profileImage: true },
         },
       },
+      orderBy: { createdAt: 'desc' },
     }),
   ]);
 
-  // Transform data into your exact format
-  const result = {
-    upcoming: {
-      requested: requestedShifts
-        .filter((req) => req.shift.status === "OPEN")
-        .map((req) => ({
-          ...req.shift,
-          requestStatus: req.status, // PENDING/APPROVED
-          requestedAt: req.requestedAt,
-        })),
-    },
-    pending: {
-      approved: requestedShifts
-        .filter(
-          (req) => req.status === "APPROVED" && req.shift.status === "FILLED"
-        )
-        .map((req) => ({
-          ...req.shift,
-          requestStatus: req.status,
-          requestedAt: req.requestedAt,
-        })),
-      assigned: assignedShifts
-        .filter((shift) => shift.status === "FILLED")
-        .map((shift) => ({
-          ...shift,
-          requestStatus: "DIRECTLY_ASSIGNED" as const,
-        })),
-    },
-    worked: {
-      completed: [
-        ...assignedShifts.filter((shift) => shift.status === "COMPLETED"),
-        ...requestedShifts
-          .filter(
-            (req) =>
-              req.status === "APPROVED" && req.shift.status === "COMPLETED"
-          )
-          .map((req) => req.shift),
-      ],
-    },
-  };
+  // Create maps to avoid duplicates (request takes priority over direct assignment)
+  const appliedMap = new Map();
+  const assignedMap = new Map();
+  const workingMap = new Map();
+  const completedMap = new Map();
 
-  return result;
+  // Process requested shifts first (higher priority)
+  requestedShifts.forEach((req) => {
+    const shiftData = {
+      ...req.shift,
+      source: 'requested' as const,
+      requestStatus: req.status,
+      requestedAt: req.requestedAt,
+      requestId: req.id,
+    };
+
+    if (req.status === ShiftRequestStatus.PENDING) {
+      appliedMap.set(req.shift.id, shiftData);
+    } else if (
+      req.status === ShiftRequestStatus.APPROVED &&
+      req.shift.status === ShiftStatus.FILLED
+    ) {
+      assignedMap.set(req.shift.id, shiftData);
+    } else if (
+      req.status === ShiftRequestStatus.APPROVED &&
+      req.shift.status === ShiftStatus.WORKING
+    ) {
+      workingMap.set(req.shift.id, shiftData);
+    } else if (
+      req.status === ShiftRequestStatus.APPROVED &&
+      req.shift.status === ShiftStatus.COMPLETED
+    ) {
+      completedMap.set(req.shift.id, shiftData);
+    }
+  });
+
+  // Process directly assigned shifts (only if not already in maps)
+  assignedShifts.forEach((shift) => {
+    const shiftData = {
+      ...shift,
+      source: 'assigned' as const,
+      requestStatus: 'DIRECTLY_ASSIGNED' as const,
+    };
+
+    if (shift.status === ShiftStatus.FILLED && !assignedMap.has(shift.id)) {
+      assignedMap.set(shift.id, shiftData);
+    } else if (shift.status === ShiftStatus.WORKING && !workingMap.has(shift.id)) {
+      workingMap.set(shift.id, shiftData);
+    } else if (shift.status === ShiftStatus.COMPLETED && !completedMap.has(shift.id)) {
+      completedMap.set(shift.id, shiftData);
+    }
+  });
+
+  return {
+    applied: Array.from(appliedMap.values()),
+    assigned: Array.from(assignedMap.values()),
+    working: Array.from(workingMap.values()),
+    completed: Array.from(completedMap.values()),
+  };
 };
 
 
@@ -456,6 +465,24 @@ const resendOtp = async (email: string) => {
   return { message: "OTP has been resent to your email" };
 };
 
+const getManagerShift = async (userId: string) => {
+  const shifts = await prisma.shift.findMany({
+    where: {
+      createdById: userId,
+    },
+    include: {
+      assignedTo: {
+        select: { id: true, name: true, email: true }
+      },
+      createdBy: {
+        select: { id: true, name: true, email: true },
+      },
+    },
+  });
+
+  return shifts;
+};
+
 export const AuthServices = {
   loginUser,
   getMyProfile,
@@ -467,7 +494,8 @@ export const AuthServices = {
   resetPassword,
   resendOtp,
 
-  getMyShifts
+  getMyShifts,
+  getManagerShift,
 }
 
 

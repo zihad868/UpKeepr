@@ -27,7 +27,7 @@ router.get(
 
 router.get(
   "/professional-stats",
-  auth(UserRole.PROFESSIONAL),
+  auth(),
   userController.professionalStats
 );
 

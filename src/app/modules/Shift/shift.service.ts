@@ -188,17 +188,19 @@ const updateShiftStartTimeEndTime = async (id: string, payload: any) => {
   if (startTime) {
     const newStartTime = new Date(startTime);
 
-    // Optional: Prevent setting start time in the past?
-    // if (newStartTime < new Date()) { ... }
+    // Optional: Prevent setting start time in the past
+    if (newStartTime < new Date()) {
+      throw new ApiError(400, "Start time cannot be in the past");
+    }
 
     updateData.startTime = newStartTime;
 
-    // If shift was OPEN or FILLED (assigned), now it's in progress
+    // Shift start hole status WORKING hobe
     if (
       existingShift.status === ShiftStatus.OPEN ||
       existingShift.status === ShiftStatus.FILLED
     ) {
-      newStatus = ShiftStatus.FILLED; // You can rename this to IN_PROGRESS if better
+      newStatus = ShiftStatus.WORKING; // ✅ FIXED: FILLED theke WORKING kora holo
     }
   }
 
@@ -220,7 +222,7 @@ const updateShiftStartTimeEndTime = async (id: string, payload: any) => {
     }
 
     updateData.endTime = newEndTime;
-    newStatus = ShiftStatus.COMPLETED;
+    newStatus = ShiftStatus.COMPLETED; // ✅ Shift end hole COMPLETED
   }
 
   // === UPDATE STATUS ONLY IF CHANGED ===
@@ -244,7 +246,6 @@ const updateShiftStartTimeEndTime = async (id: string, payload: any) => {
 
   return shift;
 };
-
 const deleteShift = async (id: string) => {
   const shift = await prisma.shift.findUnique({
     where: {

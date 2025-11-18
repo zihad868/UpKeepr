@@ -45,6 +45,15 @@ const getSingleShiftRequest = catchAsync(async (req, res) => {
     data: shiftRequest,
   });
 });
+const getMyShiftRequests = catchAsync(async (req, res) => {
+  const userId = req.user.id;
+  const shiftRequests = await ShiftRequestServices.getMyShiftRequests(userId);
+  sendResponse(res, {
+    statusCode: 200,
+    message: "ShiftRequests retrieved successfully",
+    data: shiftRequests,
+  });
+});
 
 const updateShiftRequest = catchAsync(async (req, res) => {
   const shiftRequest = await ShiftRequestServices.updateShiftRequest(
@@ -94,4 +103,5 @@ export const ShiftRequestControllers = {
   updateShiftRequest,
   deleteShiftRequest,
   approveRejectShiftRequest,
+  getMyShiftRequests,
 };

@@ -28,7 +28,7 @@ app.get("/", (req: Request, res: Response) => {
   res.send({
     success: true,
     statusCode: httpStatus.OK,
-    message: "Welcome to Initial API!",
+    message: "Welcome to Alia Initial API!",
   })
 })
 

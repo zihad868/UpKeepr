@@ -147,6 +147,15 @@ const resendOtp = catchAsync(async (req, res) => {
     data: null,
   });
 });
+const getManagerShift = catchAsync(async (req, res) => {
+  const userId = req.user.id;
+  const result = await AuthServices.getManagerShift(userId);
+  sendResponse(res, {
+    statusCode: httpStatus.OK,
+    message: "Manager shift retrieved successfully",
+    data: result,
+  });
+});
 
 
 
@@ -161,6 +170,7 @@ export const AuthController = {
   verifyResetOtp,
   setNewPassword,
   resendOtp,
-  getMyShifts
+  getMyShifts,
+  getManagerShift,
   
 };
