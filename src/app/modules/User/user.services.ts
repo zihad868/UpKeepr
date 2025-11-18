@@ -358,7 +358,7 @@ const professionalStats = async (userId: string) => {
   };
 };
 
-const managerStats = async (userId: string) => {const managerStats = async (userId: string) => {
+const managerStats = async (userId: string) => {
   // Get all shifts created by this manager with assignedTo user details
   const shifts = await prisma.shift.findMany({
     where: {
@@ -414,48 +414,6 @@ const managerStats = async (userId: string) => {const managerStats = async (user
     shiftBreakdown: statusCount,
     activeEmployeeList: Array.from(activeEmployeesMap.values()), // Full details
     inactiveEmployeeList: Array.from(inactiveEmployeesMap.values()), // Full details
-  };
-};
-  // Get all shifts created by this manager
-  const shifts = await prisma.shift.findMany({
-    where: {
-      createdById: userId,
-    },
-    select: {
-      id: true,
-      status: true,
-      assignedToId: true,
-    },
-  });
-
-  // Calculate unique employees
-  const activeEmployeeIds = new Set<string>();
-  const inactiveEmployeeIds = new Set<string>();
-  const statusCount: Record<string, number> = {};
-
-  shifts.forEach((shift) => {
-    // Count by status
-    statusCount[shift.status] = (statusCount[shift.status] || 0) + 1;
-
-    // Count unique employees
-    if (shift.assignedToId) {
-      if (shift.status === ShiftStatus.WORKING) {
-        activeEmployeeIds.add(shift.assignedToId);
-      }
-      if (
-        shift.status === ShiftStatus.FILLED ||
-        shift.status === ShiftStatus.COMPLETED
-      ) {
-        inactiveEmployeeIds.add(shift.assignedToId);
-      }
-    }
-  });
-
-  return {
-    activeEmployees: activeEmployeeIds.size, // unique WORKING employees
-    inactiveEmployees: inactiveEmployeeIds.size, // unique FILLED/COMPLETED employees
-    totalCreatedShifts: shifts.length,
-    shiftBreakdown: statusCount,
   };
 };
 export const userService = {
