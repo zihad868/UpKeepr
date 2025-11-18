@@ -1,8 +1,7 @@
-import { SortOrder } from './../../../../node_modules/.prisma/client/index.d';
 import { ShiftRequest, ShiftRequestStatus, ShiftStatus } from "@prisma/client";
-import prisma from "../../../shared/prisma";
-import ApiError from "../../../errors/ApiErrors";
 import httpStatus from "http-status";
+import ApiError from "../../../errors/ApiErrors";
+import prisma from "../../../shared/prisma";
 import { NotificationServices } from "../Notification/notification.service";
 
 const createShiftRequest = async (payload: ShiftRequest) => {
