@@ -358,7 +358,64 @@ const professionalStats = async (userId: string) => {
   };
 };
 
-const managerStats = async (userId: string) => {
+const managerStats = async (userId: string) => {const managerStats = async (userId: string) => {
+  // Get all shifts created by this manager with assignedTo user details
+  const shifts = await prisma.shift.findMany({
+    where: {
+      createdById: userId,
+    },
+    select: {
+      id: true,
+      status: true,
+      assignedToId: true,
+      assignedTo: {
+        select: {
+          id: true,
+          name: true,
+          email: true,
+          phoneNumber: true,
+          profileImage: true,
+          designation: true,
+          department: true,
+          staffCode: true,
+          status: true,
+        },
+      },
+    },
+  });
+
+  // Calculate unique employees with their details
+  const activeEmployeesMap = new Map<string, any>();
+  const inactiveEmployeesMap = new Map<string, any>();
+  const statusCount: Record<string, number> = {};
+
+  shifts.forEach((shift) => {
+    // Count by status
+    statusCount[shift.status] = (statusCount[shift.status] || 0) + 1;
+
+    // Count unique employees with details
+    if (shift.assignedTo) {
+      if (shift.status === ShiftStatus.WORKING) {
+        activeEmployeesMap.set(shift.assignedTo.id, shift.assignedTo);
+      }
+      if (
+        shift.status === ShiftStatus.FILLED ||
+        shift.status === ShiftStatus.COMPLETED
+      ) {
+        inactiveEmployeesMap.set(shift.assignedTo.id, shift.assignedTo);
+      }
+    }
+  });
+
+  return {
+    activeEmployees: activeEmployeesMap.size, // unique WORKING employees count
+    inactiveEmployees: inactiveEmployeesMap.size, // unique FILLED/COMPLETED employees count
+    totalCreatedShifts: shifts.length,
+    shiftBreakdown: statusCount,
+    activeEmployeeList: Array.from(activeEmployeesMap.values()), // Full details
+    inactiveEmployeeList: Array.from(inactiveEmployeesMap.values()), // Full details
+  };
+};
   // Get all shifts created by this manager
   const shifts = await prisma.shift.findMany({
     where: {
