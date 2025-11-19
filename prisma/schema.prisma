@@ -40,7 +40,7 @@ model User {
   updatedAt      DateTime   @updatedAt
 
   // Relations
-  subscription         Subscription?
+  subscription         UserSubscription[]
   createdShifts        Shift[]             @relation("ShiftCreator")
   assignedShifts       Shift[]             @relation("ShiftAssignee")
   shiftRequests        ShiftRequest[]
@@ -50,26 +50,43 @@ model User {
 
   @@map("Users")
 }
-
-model Subscription {
-  id        String             @id @default(cuid())
-  userId    String             @unique
-  planType  SubscriptionPlan
-  status    SubscriptionStatus @default(ACTIVE)
-  startDate DateTime           @default(now())
-  endDate   DateTime?
-  maxStaff  Int
+model packages {
+  id String @id @default(cuid())
+  name String
+  price Int
   maxShifts Int
-  features  String[] // JSON array of features
-  amount    Float
-  currency  String             @default("USD")
-  createdAt DateTime           @default(now())
-  updatedAt DateTime           @updatedAt
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Package {
+  id            String             @id @default(cuid())
+  name          String
+  features      Json?
+  maxShifts     Int
+  price         Float
+  expiryDays    Int?
+  createdAt     DateTime           @default(now())
+  updatedAt     DateTime           @updatedAt
+
+  // Back relation
+  subscriptions UserSubscription[]
+}
+
+model UserSubscription {
+  id         String   @id @default(cuid())
+  userId     String
+  packageId  String
+  startDate  DateTime @default(now())
+  endDate    DateTime
+  isActive   Boolean  @default(true)
 
   // Relations
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user       User     @relation(fields: [userId], references: [id])
+  package    Package  @relation(fields: [packageId], references: [id])
 
-  @@map("Subscriptions")
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
 }
 
 model Shift {
