@@ -66,15 +66,15 @@ const alertNotification = async (
   userId: string,
   shiftId: string,
   notificationType: string,
-  fcmToken?: string,
+  fcmTokens?: string[],
   managerId?: string
 ) => {
   console.log("notification");
 
-  if (!fcmToken) {
-    console.log("Fcm token null");
+  if (!fcmTokens || fcmTokens.length === 0) {
+    console.log("Fcm token null or empty");
     return {
-      message: "Fcm token null",
+      message: "Fcm token null or empty",
       userId,
       shiftId,
       notificationType,
@@ -105,16 +105,42 @@ const alertNotification = async (
         },
       },
     },
-    token: fcmToken,
+    tokens: fcmTokens,
   };
 
   try {
-    await admin.messaging().send(message);
-    console.log(`Notification sent to user ${userId} for shift ${shiftId}`);
-    return { userId, shiftId, notificationType };
+    const response = await admin.messaging().sendEachForMulticast(message);
+
+    console.log(`Successfully sent ${response.successCount} notifications`);
+    console.log(`Failed to send ${response.failureCount} notifications`);
+
+    // Log any failures
+    if (response.failureCount > 0) {
+      response.responses.forEach((resp, idx) => {
+        if (!resp.success) {
+          console.error(
+            `Failed to send to token ${fcmTokens[idx]}:`,
+            resp.error
+          );
+        }
+      });
+    }
+
+    return {
+      userId,
+      shiftId,
+      notificationType,
+      successCount: response.successCount,
+      failureCount: response.failureCount,
+    };
   } catch (error) {
     console.error("FCM send error:", error);
-    return { userId, shiftId, notificationType };
+    return {
+      userId,
+      shiftId,
+      notificationType,
+      error: error instanceof Error ? error.message : "Unknown error",
+    };
   }
 };
 

@@ -42,7 +42,7 @@ const processNotification = async (
   try {
     const user = await prisma.user.findUnique({
       where: { id: userId },
-      select: { id: true, fcmToken: true, email: true },
+      select: { id: true, fcmTokens: true, email: true },
     });
 
     console.log("Email to notify:", user?.email);
@@ -82,7 +82,7 @@ const processNotification = async (
         userId,
         shift.id,
         "SHIFT_ALERT",
-        user.fcmToken || "",
+        user.fcmTokens,
         managerId
       );
     });

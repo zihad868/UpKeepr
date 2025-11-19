@@ -54,11 +54,9 @@ const getAllShiftRequests = async (query: any) => {
           id: true,
           name: true,
           email: true,
-         
         },
       },
     },
-  
   });
 
   return {
