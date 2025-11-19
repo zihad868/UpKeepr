@@ -31,7 +31,12 @@ setInterval(() => {
   failedNotifications = 0;
 }, 60 * 60 * 1000);
 
-const processNotification = async (job: Job, userId: string, shift: any) => {
+const processNotification = async (
+  job: Job,
+  userId: string,
+  shift: any,
+  managerId: string
+) => {
   totalNotifications++;
 
   try {
@@ -39,6 +44,9 @@ const processNotification = async (job: Job, userId: string, shift: any) => {
       where: { id: userId },
       select: { id: true, fcmToken: true, email: true },
     });
+
+    console.log("Email to notify:", user?.email);
+    console.log("User id to notify:", user?.id);
 
     if (!user) {
       console.warn(
@@ -49,32 +57,35 @@ const processNotification = async (job: Job, userId: string, shift: any) => {
     }
 
     // Create notification records first
-    await prisma.$transaction(async (tx) => {
-      // Create the main notification
-      await tx.notification.create({
-        data: {
-          userId,
-          shiftId: shift.id,
-          notificationType: "SHIFT_ALERT",
-        },
-      });
+    // await prisma.$transaction(async (tx) => {
+    //   // Create the main notification
+    //   await tx.notification.create({
+    //     data: {
+    //       userId,
+    //       shiftId: shift.id,
+    //       notificationType: "SHIFT_ALERT",
+    //     },
+    //   });
 
-      // Create alert notification with more details
-      await tx.alertNotification.create({
-        data: {
-          userId,
-          note: `Shift "${shift.name}" is in progress. Location: ${shift.location}`,
-        },
-      });
-    });
+    //   // Create alert notification with more details
+    //   await tx.alertNotification.create({
+    //     data: {
+    //       userId,
+    //       note: `Shift "${shift.name}" is in progress. Location: ${shift.location}`,
+    //     },
+    //   });
+    // });
 
     // Then attempt FCM delivery
-    await NotificationServices.alertNotification(
-      userId,
-      shift.id,
-      "SHIFT_ALERT",
-      user.fcmToken || ""
-    );
+    await prisma.$transaction(async (tx) => {
+      await NotificationServices.alertNotification(
+        userId,
+        shift.id,
+        "SHIFT_ALERT",
+        user.fcmToken || "",
+        managerId
+      );
+    });
 
     successfulNotifications++;
     console.log(
@@ -106,6 +117,7 @@ const worker = new Worker(
         assignedToId: true,
         location: true,
         department: true,
+        createdById: true,
       },
     });
 
@@ -207,8 +219,8 @@ const worker = new Worker(
     for (const chunk of chunks) {
       await Promise.all(
         chunk.map((userId) =>
-          processNotification(job, userId, shift).catch((err) =>
-            console.error(`Failed to notify user ${userId}:`, err)
+          processNotification(job, userId, shift, shift.createdById).catch(
+            (err) => console.error(`Failed to notify user ${userId}:`, err)
           )
         )
       );

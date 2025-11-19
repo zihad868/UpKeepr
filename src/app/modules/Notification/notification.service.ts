@@ -1,6 +1,8 @@
 import { Prisma } from "@prisma/client";
 import admin from "../../../helpers/firebase/firebase";
 import prisma from "../../../shared/prisma";
+import ApiError from "../../../errors/ApiErrors";
+import httpStatus from "http-status";
 
 const createNotification = async (
   tx: Prisma.TransactionClient,
@@ -64,7 +66,8 @@ const alertNotification = async (
   userId: string,
   shiftId: string,
   notificationType: string,
-  fcmToken?: string
+  fcmToken?: string,
+  managerId?: string
 ) => {
   console.log("notification");
 
@@ -84,9 +87,10 @@ const alertNotification = async (
       body: `You have a ${notificationType} alert for shift ${shiftId}`,
     },
     data: {
-      userId: userId,
+      professionalId: userId,
       shiftId: shiftId,
       notificationType: notificationType,
+      managerId: managerId || "",
     },
     android: {
       notification: {
@@ -160,6 +164,28 @@ const getProfessionalNotifications = async (userId: string, query: any) => {
     },
     data: shifts,
   };
+};
+
+const createAlertNotification = async (managerId: string, shiftId: string) => {
+  const manager = await prisma.user.findUnique({
+    where: {
+      id: managerId,
+    },
+  });
+
+  if (!manager) {
+    throw new ApiError(httpStatus.NOT_FOUND, "Manager not found");
+  }
+
+  const shift = await prisma.shift.findUnique({
+    where: {
+      id: shiftId,
+    },
+  });
+
+  if (!shift) {
+    throw new ApiError(httpStatus.NOT_FOUND, "Shift not found");
+  }
 };
 
 export const NotificationServices = {

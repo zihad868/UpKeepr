@@ -30,7 +30,11 @@ model User {
 
   // experience   
   signature      String?
+<<<<<<< HEAD
   fcmTokens       String[]   @default([])
+=======
+  fcmTokens      String[]   @default([])
+>>>>>>> 8e246c5a0212806bf44a334b12e8a96386e6ede7
   haveSmartId    Boolean    @default(false)
   otp            Int?
   expiresAt      DateTime?
@@ -41,6 +45,7 @@ model User {
   updatedAt      DateTime   @updatedAt
 
   // Relations
+<<<<<<< HEAD
   subscription       Subscription?
   createdShifts      Shift[]             @relation("ShiftCreator")
   assignedShifts     Shift[]             @relation("ShiftAssignee")
@@ -48,6 +53,15 @@ model User {
   notifications      Notification[]
   alertNotifications AlertNotification[]
   subscriptions      UserSubscription[]
+=======
+  subscription         Subscription?
+  createdShifts        Shift[]             @relation("ShiftCreator")
+  assignedShifts       Shift[]             @relation("ShiftAssignee")
+  shiftRequests        ShiftRequest[]
+  notifications        Notification[]
+  managerNotifications AlertNotification[] @relation("ManagerAlerts")
+  alertNotifications   AlertNotification[] @relation("ProfessionalAlerts")
+>>>>>>> 8e246c5a0212806bf44a334b12e8a96386e6ede7
 
   @@map("Users")
 }
@@ -93,10 +107,11 @@ model Shift {
   alertsScheduled Boolean     @default(false)
 
   // Relations
-  createdBy    User           @relation("ShiftCreator", fields: [createdById], references: [id])
-  assignedTo   User?          @relation("ShiftAssignee", fields: [assignedToId], references: [id])
-  requests     ShiftRequest[]
-  Notification Notification[]
+  createdBy          User                @relation("ShiftCreator", fields: [createdById], references: [id])
+  assignedTo         User?               @relation("ShiftAssignee", fields: [assignedToId], references: [id])
+  requests           ShiftRequest[]
+  Notification       Notification[]
+  alertNotifications AlertNotification[]
 
   @@map("Shifts")
 }
@@ -146,11 +161,15 @@ model Feedback {
 }
 
 model AlertNotification {
-  id     String @id @default(cuid())
-  userId String
-  note   String
+  id             String @id @default(cuid())
+  managerId      String
+  professionalId String
+  shiftId        String
+  note           String
 
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  professional User  @relation("ProfessionalAlerts", fields: [professionalId], references: [id], onDelete: Cascade)
+  manager      User  @relation("ManagerAlerts", fields: [managerId], references: [id], onDelete: Cascade)
+  shift        Shift @relation(fields: [shiftId], references: [id], onDelete: Cascade)
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt

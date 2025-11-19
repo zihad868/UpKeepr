@@ -99,22 +99,6 @@ export class AlertSystemFallback {
             if (!user) continue;
 
             // Create DB records in a transaction, then send FCM
-            await prisma.$transaction(async (tx) => {
-              await tx.notification.create({
-                data: {
-                  userId,
-                  shiftId: shift.id,
-                  notificationType: "SHIFT_ALERT",
-                },
-              });
-
-              await tx.alertNotification.create({
-                data: {
-                  userId,
-                  note: `Shift ${shift.name} is in progress`,
-                },
-              });
-            });
 
             // Send FCM if token available (non-blocking on DB)
             try {
@@ -122,7 +106,8 @@ export class AlertSystemFallback {
                 user.id,
                 shift.id,
                 "SHIFT_ALERT",
-                user.fcmToken || undefined
+                user.fcmToken || undefined,
+                shift.createdById
               );
             } catch (err) {
               console.warn("Failed to send FCM for user", user.id, err);

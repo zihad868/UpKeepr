@@ -89,13 +89,11 @@ const getMyProfile = async (userId: string) => {
   const userProfile = await prisma.user.findUnique({
     where: {
       id: userId,
-    }, 
-    
-   
-  })
+    },
+  });
 
-  return userProfile
-}
+  return userProfile;
+};
 
 const getMyShifts = async (userId: string) => {
   const [requestedShifts, assignedShifts] = await Promise.all([
@@ -110,7 +108,7 @@ const getMyShifts = async (userId: string) => {
           },
         },
       },
-      orderBy: { createdAt: 'desc' },
+      orderBy: { createdAt: "desc" },
     }),
 
     prisma.shift.findMany({
@@ -120,7 +118,7 @@ const getMyShifts = async (userId: string) => {
           select: { id: true, name: true, email: true, profileImage: true },
         },
       },
-      orderBy: { createdAt: 'desc' },
+      orderBy: { createdAt: "desc" },
     }),
   ]);
 
@@ -134,7 +132,7 @@ const getMyShifts = async (userId: string) => {
   requestedShifts.forEach((req) => {
     const shiftData = {
       ...req.shift,
-      source: 'requested' as const,
+      source: "requested" as const,
       requestStatus: req.status,
       requestedAt: req.requestedAt,
       requestId: req.id,
@@ -164,15 +162,21 @@ const getMyShifts = async (userId: string) => {
   assignedShifts.forEach((shift) => {
     const shiftData = {
       ...shift,
-      source: 'assigned' as const,
-      requestStatus: 'DIRECTLY_ASSIGNED' as const,
+      source: "assigned" as const,
+      requestStatus: "DIRECTLY_ASSIGNED" as const,
     };
 
     if (shift.status === ShiftStatus.FILLED && !assignedMap.has(shift.id)) {
       assignedMap.set(shift.id, shiftData);
-    } else if (shift.status === ShiftStatus.WORKING && !workingMap.has(shift.id)) {
+    } else if (
+      shift.status === ShiftStatus.WORKING &&
+      !workingMap.has(shift.id)
+    ) {
       workingMap.set(shift.id, shiftData);
-    } else if (shift.status === ShiftStatus.COMPLETED && !completedMap.has(shift.id)) {
+    } else if (
+      shift.status === ShiftStatus.COMPLETED &&
+      !completedMap.has(shift.id)
+    ) {
       completedMap.set(shift.id, shiftData);
     }
   });
@@ -185,9 +189,6 @@ const getMyShifts = async (userId: string) => {
   };
 };
 
-
-
- 
 const verifyOtp = async (payload: { email: string; otp: number }) => {
   // Fetch user data by email
   const userData = await prisma.user.findUniqueOrThrow({
@@ -263,7 +264,7 @@ const verifyOtp = async (payload: { email: string; otp: number }) => {
       role: userData.role,
       isVerified: userData.isVerified,
       token: accessToken,
-      userId : userData.id
+      userId: userData.id,
     },
   };
 };
@@ -491,7 +492,7 @@ const getManagerShift = async (userId: string) => {
     },
     include: {
       assignedTo: {
-        select: { id: true, name: true, email: true }
+        select: { id: true, name: true, email: true },
       },
       createdBy: {
         select: { id: true, name: true, email: true },
@@ -515,6 +516,4 @@ export const AuthServices = {
 
   getMyShifts,
   getManagerShift,
-}
-
-
+};
