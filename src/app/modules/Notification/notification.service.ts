@@ -64,7 +64,8 @@ const alertNotification = async (
   userId: string,
   shiftId: string,
   notificationType: string,
-  fcmToken?: string
+  fcmToken?: string,
+  managerId?: string
 ) => {
   console.log("notification");
 
@@ -87,6 +88,7 @@ const alertNotification = async (
       userId: userId,
       shiftId: shiftId,
       notificationType: notificationType,
+      managerId: managerId || "",
     },
     android: {
       notification: {
