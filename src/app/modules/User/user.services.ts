@@ -19,128 +19,142 @@ import { html } from "../../utils/emailverification";
 
 // Create a new user in the database.
 const createUserIntoDb = async (payload: Partial<User>) => {
-  // First, create user in transaction (fast operation)
-  const user = await prisma.$transaction(async (transactionClient) => {
-    // Check if user already exists
-    const existingUser = await transactionClient.user.findFirst({
-      where: {
-        email: payload.email,
-      },
-    });
-
-    if (existingUser) {
-      throw new ApiError(
-        httpStatus.CONFLICT,
-        `User with this email ${payload.email} already exists`
-      );
-    }
-
-    // Verify password is provided
-    if (!payload.password) {
-      throw new ApiError(httpStatus.BAD_REQUEST, "Password is required");
-    }
-
-    // Validate required fields
-    if (!payload.name || !payload.email) {
-      throw new ApiError(httpStatus.BAD_REQUEST, "Name and email are required");
-    }
-
-    // Validate terms and consent
-    if (!payload.isAgreeTerms) {
-      throw new ApiError(
-        httpStatus.BAD_REQUEST,
-        "You must agree to the terms and conditions"
-      );
-    }
-
-    if (!payload.isAgreeConsent) {
-      throw new ApiError(
-        httpStatus.BAD_REQUEST,
-        "You must agree to the consent"
-      );
-    }
-
-    // Hash password
-    const hashedPassword: string = await bcrypt.hash(
-      payload.password,
-      Number(config.bcrypt_salt_rounds) || 12
-    );
-
-    // Generate OTP for email verification
-    const otp = Math.floor(100000 + Math.random() * 900000);
-
-    // Create user
-    const newUser = await transactionClient.user.create({
-      data: {
-        name: payload.name,
-        email: payload.email,
-        phoneNumber: payload.phoneNumber,
-        profileImage: payload.profileImage,
-        password: hashedPassword,
-        role: payload.role || UserRole.PROFESSIONAL,
-        company: payload.company,
-        branch: payload.branch,
-        experience: payload.experience,
-        department: payload.department,
-        address: payload.address,
-        staffCode: payload.staffCode,
-        signature: payload.signature,
-        fcmToken: payload.fcmToken,
-        haveSmartId: payload.haveSmartId || false,
-        otp: otp,
-        expiresAt: new Date(Date.now() + 15 * 60 * 1000), // 15 minutes
-        isAgreeTerms: payload.isAgreeTerms,
-        isAgreeConsent: payload.isAgreeConsent,
-        isVerified: false,
-        status: "INACTIVE", // Will be ACTIVE after OTP verification
-      },
-      select: {
-        id: true,
-        name: true,
-        email: true,
-        phoneNumber: true,
-        profileImage: true,
-        signature: true,
-        role: true,
-        company: true,
-        branch: true,
-        experience: true,
-        department: true,
-        fcmToken: true,
-        address: true,
-        staffCode: true,
-        haveSmartId: true,
-        isAgreeTerms: true,
-        isAgreeConsent: true,
-        isVerified: true,
-        status: true,
-        otp: true, // Include OTP to send in email
-        createdAt: true,
-        updatedAt: true,
-      },
-    });
-
-    if (!newUser) {
-      throw new ApiError(
-        httpStatus.INTERNAL_SERVER_ERROR,
-        "Failed to create user"
-      );
-    }
-
-    return newUser;
-  });
-
-  // Send OTP email OUTSIDE the transaction (slow operation)
-  try {
-    await sendEmail("Verify Your Email", user.email, html(user.otp!));
-  } catch (emailError) {
-    console.error("Failed to send OTP email:", emailError);
-    // Don't throw error here - user is already created
-    // You can implement retry logic or queue the email later
+  // ===== Pre-validation (before any DB operation) =====
+  if (!payload.password) {
+    throw new ApiError(httpStatus.BAD_REQUEST, "Password is required");
   }
 
-  // Remove OTP from response for security
-  const { otp, ...userWithoutOtp } = user;
+  if (!payload.name || !payload.email) {
+    throw new ApiError(httpStatus.BAD_REQUEST, "Name and email are required");
+  }
+
+  if (!payload.isAgreeTerms) {
+    throw new ApiError(
+      httpStatus.BAD_REQUEST,
+      "You must agree to the terms and conditions"
+    );
+  }
+
+  if (!payload.isAgreeConsent) {
+    throw new ApiError(
+      httpStatus.BAD_REQUEST,
+      "You must agree to the consent"
+    );
+  }
+
+  // ===== Check existing user (fast query) =====
+  const existingUser = await prisma.user.findUnique({
+    where: { email: payload.email },
+    select: { id: true },
+  });
+
+  if (existingUser) {
+    throw new ApiError(
+      httpStatus.CONFLICT,
+      `User with this email ${payload.email} already exists`
+    );
+  }
+
+  // ===== Pre-process data (before DB operation) =====
+  const hashedPassword = await bcrypt.hash(
+    payload.password,
+    Number(config.bcrypt_salt_rounds) || 12
+  );
+
+  const otp = Math.floor(100000 + Math.random() * 900000);
+  const otpExpiry = new Date(Date.now() + 15 * 60 * 1000); // 15 minutes
+
+  // Handle fcmTokens - ensure it's always an array
+  let fcmTokensArray: string[] = [];
+  if (payload.fcmTokens) {
+    if (Array.isArray(payload.fcmTokens)) {
+      fcmTokensArray = payload.fcmTokens;
+    } else if (typeof payload.fcmTokens === 'string') {
+      fcmTokensArray = [payload.fcmTokens];
+    }
+  }
+
+  // ===== Single fast DB operation (no transaction needed) =====
+  const user = await prisma.user.create({
+    data: {
+      // Required fields
+      name: payload.name,
+      email: payload.email,
+      password: hashedPassword,
+      
+      // Optional fields with defaults
+      role: payload.role || UserRole.PROFESSIONAL,
+      phoneNumber: payload.phoneNumber,
+      profileImage: payload.profileImage,
+      company: payload.company,
+      branch: payload.branch,
+      experience: payload.experience,
+      department: payload.department,
+      designation: payload.designation,
+      address: payload.address,
+      staffCode: payload.staffCode,
+      signature: payload.signature,
+      workLocation: payload.workLocation,
+      employmentType: payload.employmentType,
+      joiningDate: payload.joiningDate,
+      leavingDate: payload.leavingDate,
+      
+      // FCM tokens
+      fcmTokens: fcmTokensArray,
+      
+      // Boolean fields
+      haveSmartId: payload.haveSmartId || false,
+      isAgreeTerms: payload.isAgreeTerms,
+      isAgreeConsent: payload.isAgreeConsent,
+      
+      // OTP and verification
+      otp: otp,
+      expiresAt: otpExpiry,
+      isVerified: false,
+      status: "INACTIVE", // Will become ACTIVE after OTP verification
+    },
+    select: {
+      id: true,
+      name: true,
+      email: true,
+      phoneNumber: true,
+      profileImage: true,
+      signature: true,
+      role: true,
+      company: true,
+      branch: true,
+      experience: true,
+      department: true,
+      designation: true,
+      fcmTokens: true,
+      address: true,
+      staffCode: true,
+      workLocation: true,
+      employmentType: true,
+      joiningDate: true,
+      haveSmartId: true,
+      isAgreeTerms: true,
+      isAgreeConsent: true,
+      isVerified: true,
+      status: true,
+      otp: true,
+      createdAt: true,
+      updatedAt: true,
+    },
+  });
+
+  // ===== Send OTP email asynchronously (non-blocking) =====
+  sendEmail("Verify Your Email - ShiftCover365", user.email, html(user.otp!))
+    .then(() => {
+      console.log(`✅ OTP email sent successfully to ${user.email}`);
+    })
+    .catch((emailError) => {
+      console.error(`❌ Failed to send OTP email to ${user.email}:`, emailError);
+      // TODO: Implement retry logic or queue system
+    });
+
+  // ===== Remove sensitive data from response =====
+  const { otp: _, ...userWithoutOtp } = user;
 
   return userWithoutOtp;
 };
