@@ -100,6 +100,7 @@ const createUserIntoDb = async (payload: Partial<User>) => {
         branch: true,
         experience: true,
         department: true,
+        fcmToken: true,
         address: true,
         staffCode: true,
         haveSmartId: true,

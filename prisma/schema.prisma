@@ -27,6 +27,7 @@ model User {
   staffCode      String?
   designation    String?
   department     String?
+  
   // experience   
   signature      String?
   fcmToken       String?
@@ -46,6 +47,7 @@ model User {
   shiftRequests      ShiftRequest[]
   notifications      Notification[]
   alertNotifications AlertNotification[]
+  subscriptions      UserSubscription[]
 
   @@map("Users")
 }
@@ -154,6 +156,34 @@ model AlertNotification {
   updatedAt DateTime @updatedAt
 
   @@map("alertNotification")
+}
+
+model Package {
+  id          String   @id @default(cuid())
+  name        String
+  description String  
+  maxShifts   Int
+  price       Float
+  expiryDays  Int      
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  subscriptions UserSubscription[]
+
+}
+model UserSubscription {
+  id           String   @id @default(cuid())
+  userId       String
+  packageId    String
+  startDate    DateTime @default(now())
+  endDate      DateTime
+  isActive     Boolean  @default(true)
+
+  // Relations
+  user         User     @relation(fields: [userId], references: [id])
+  package      Package  @relation(fields: [packageId], references: [id])
+
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
 }
 
 enum UserRole {
