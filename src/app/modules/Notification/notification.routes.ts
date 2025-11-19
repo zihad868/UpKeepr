@@ -6,7 +6,7 @@ import { notificationController } from "./notification.controller";
 const router = express.Router();
 
 router.get(
-  "/professional",
+  "/professional-notification",
   auth(UserRole.MANAGER),
   notificationController.getProfessionalNotifications
 );
