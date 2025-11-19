@@ -11,4 +11,10 @@ router.get(
   notificationController.getProfessionalNotifications
 );
 
+router.post(
+  "/discrepancy-notification",
+  auth(),
+  notificationController.createAlertNotification
+);
+
 export const NotificationRoutes = router;

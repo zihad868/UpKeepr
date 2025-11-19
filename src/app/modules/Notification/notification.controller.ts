@@ -17,6 +17,26 @@ const getProfessionalNotifications = catchAsync(async (req, res) => {
   });
 });
 
+const createAlertNotification = catchAsync(async (req, res) => {
+  const professionalId = req.user.id;
+
+  const { managerId, shiftId, note } = req.body;
+
+  const shiftRequests = await NotificationServices.createAlertNotification(
+    professionalId,
+    managerId,
+    shiftId,
+    note
+  );
+
+  sendResponse(res, {
+    statusCode: 200,
+    message: "sucessfully send notification",
+    data: shiftRequests,
+  });
+});
+
 export const notificationController = {
   getProfessionalNotifications,
+  createAlertNotification,
 };
