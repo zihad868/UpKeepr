@@ -106,7 +106,7 @@ export class AlertSystemFallback {
                 user.id,
                 shift.id,
                 "SHIFT_ALERT",
-                user.fcmToken || undefined,
+                user.fcmTokens || undefined,
                 shift.createdById
               );
             } catch (err) {

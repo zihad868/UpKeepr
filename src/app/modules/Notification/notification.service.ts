@@ -9,7 +9,7 @@ const createNotification = async (
   userId: string,
   shiftId: string,
   notificationType: string,
-  fcmToken?: string
+  fcmTokens?: string[]
 ) => {
   const notification = await tx.notification.create({
     data: {
@@ -19,23 +19,26 @@ const createNotification = async (
     },
   });
 
-  console.log("notification");
+  console.log("notification created");
 
-  if (!fcmToken) {
-    console.log("Fcm token null");
+  if (!fcmTokens || fcmTokens.length === 0) {
+    console.log("Fcm token null or empty");
     return {
-      message: "Fcm token null",
+      message: "Fcm token null or empty",
       notification,
     };
   }
 
   const message = {
     notification: {
-      title: "",
-      body: "",
+      title: "Shift Notification",
+      body: `You have a ${notificationType} notification for shift ${shiftId}`,
     },
     data: {
-      userId: userId,
+      userId,
+      shiftId,
+      notificationType,
+      notificationId: notification.id,
     },
     android: {
       notification: {
@@ -50,11 +53,26 @@ const createNotification = async (
         },
       },
     },
-    token: fcmToken,
+    tokens: fcmTokens, // Changed from 'token' to 'tokens'
   };
 
   try {
-    await admin.messaging().send(message);
+    const response = await admin.messaging().sendEachForMulticast(message);
+
+    console.log(`Successfully sent ${response.successCount} notifications`);
+
+    if (response.failureCount > 0) {
+      console.log(`Failed to send ${response.failureCount} notifications`);
+      response.responses.forEach((resp, idx) => {
+        if (!resp.success) {
+          console.error(
+            `Failed to send to token ${fcmTokens[idx]}:`,
+            resp.error
+          );
+        }
+      });
+    }
+
     return notification;
   } catch (error) {
     console.error("FCM send error:", error);
