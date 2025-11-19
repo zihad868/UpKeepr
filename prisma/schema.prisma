@@ -27,10 +27,10 @@ model User {
   staffCode      String?
   designation    String?
   department     String?
-  
+
   // experience   
   signature      String?
-  fcmToken       String?
+  fcmTokens       String[]   @default([])
   haveSmartId    Boolean    @default(false)
   otp            Int?
   expiresAt      DateTime?

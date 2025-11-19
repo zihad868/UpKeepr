@@ -11,30 +11,26 @@ import { userService } from "../User/user.services";
 import { html } from "../../utils/emailverification";
 
 // user login
-const loginUser = async (payload: { email: string; password: string }) => {
+const loginUser = async (payload: { email: string; password: string; fcmtoken: string }) => {
   const userData = await prisma.user.findUnique({
-    where: {
-      email: payload.email,
-    },
+    where: { email: payload.email },
   });
 
-  if (!userData?.email) {
+  if (!userData) {
     throw new ApiError(
       httpStatus.NOT_FOUND,
       "User not found! with this email " + payload.email
     );
   }
+
   if (!userData.password) {
     throw new ApiError(
       httpStatus.BAD_REQUEST,
       "Password not set for this user."
     );
   }
-  const isCorrectPassword: boolean = await bcrypt.compare(
-    payload.password,
-    userData.password
-  );
 
+  const isCorrectPassword = await bcrypt.compare(payload.password, userData.password);
   if (!isCorrectPassword) {
     throw new ApiError(httpStatus.BAD_REQUEST, "Password incorrect!");
   }
@@ -42,10 +38,31 @@ const loginUser = async (payload: { email: string; password: string }) => {
   if (!userData.isVerified) {
     await userService.resendOtp(userData.email);
     return {
-      message:
-        "Please verify your email address. A new OTP has been sent to your email.",
+      message: "Please verify your email. A new OTP has been sent.",
     };
   }
+
+  // -------------------------------------
+  // 🟦 Handle FCM Token Storage
+  // -------------------------------------
+  if (payload.fcmtoken) {
+    const alreadyExists = userData.fcmTokens.includes(payload.fcmtoken);
+    console.log("==============already exists",alreadyExists);
+
+    if (!alreadyExists) {
+      await prisma.user.update({
+        where: { id: userData.id },
+        data: {
+          fcmTokens: {
+            push: payload.fcmtoken,
+          },
+        },
+      });
+    }
+  }
+  // -------------------------------------
+  // Generate JWT Access Token
+
   const accessToken = jwtHelpers.generateToken(
     {
       id: userData.id,
@@ -62,6 +79,8 @@ const loginUser = async (payload: { email: string; password: string }) => {
     role: userData.role,
     isVerified: userData.isVerified,
     id: userData.id,
+    name: userData.name,
+    email: userData.email,
   };
 };
 
