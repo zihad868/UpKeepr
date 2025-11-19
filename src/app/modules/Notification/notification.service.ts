@@ -210,7 +210,12 @@ const getProfessionalNotifications = async (userId: string, query: any) => {
   };
 };
 
-const createAlertNotification = async (managerId: string, shiftId: string) => {
+const createAlertNotification = async (
+  professionalId: string,
+  managerId: string,
+  shiftId: string,
+  note: string
+) => {
   const manager = await prisma.user.findUnique({
     where: {
       id: managerId,
@@ -230,10 +235,22 @@ const createAlertNotification = async (managerId: string, shiftId: string) => {
   if (!shift) {
     throw new ApiError(httpStatus.NOT_FOUND, "Shift not found");
   }
+
+  const notification = await prisma.alertNotification.create({
+    data: {
+      managerId,
+      professionalId,
+      shiftId,
+      note,
+    },
+  });
+
+  return { notification };
 };
 
 export const NotificationServices = {
   createNotification,
   alertNotification,
   getProfessionalNotifications,
+  createAlertNotification,
 };
