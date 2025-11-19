@@ -210,7 +210,7 @@ const approveRejectShiftRequest = async (
         request.userId,
         shift.id,
         "SHIFT_REQUEST_REJECTED",
-        request.user.fcmToken || ""
+        request.user.fcmTokens || ""
       );
 
       return {
