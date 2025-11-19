@@ -11,6 +11,12 @@ router.get(
   notificationController.getProfessionalNotifications
 );
 
+router.get(
+  "/discrepancy-notification",
+  auth(),
+  notificationController.getDiscrepancyNotification
+);
+
 router.post(
   "/discrepancy-notification",
   auth(),

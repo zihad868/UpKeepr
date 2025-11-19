@@ -248,9 +248,79 @@ const createAlertNotification = async (
   return { notification };
 };
 
+const getDiscrepancyNotification = async (managerId: string, query: any) => {
+  const { page = 1, limit = 10 } = query;
+
+  const skip = (Number(page) - 1) * Number(limit);
+  const take = Number(limit);
+
+  const whereConditions: any = { managerId: managerId };
+
+  const totalCount = await prisma.alertNotification.count({
+    where: whereConditions,
+  });
+
+  const shifts = await prisma.alertNotification.findMany({
+    where: whereConditions,
+    orderBy: {
+      createdAt: "desc",
+    },
+    select: {
+      shift: {
+        select: {
+          name: true,
+          description: true,
+          date: true,
+          startTime: true,
+          endTime: true,
+          location: true,
+          department: true,
+          moneyPaid: true,
+          status: true,
+          maxSlots: true,
+          filledSlots: true,
+        },
+      },
+      professional: {
+        select: {
+          name: true,
+          email: true,
+          phoneNumber: true,
+          profileImage: true,
+          company: true,
+          branch: true,
+          experience: true,
+          joiningDate: true,
+          leavingDate: true,
+          workLocation: true,
+          employmentType: true,
+          address: true,
+          staffCode: true,
+          designation: true,
+          department: true,
+          signature: true,
+        },
+      },
+    },
+    skip,
+    take,
+  });
+
+  return {
+    meta: {
+      page: Number(page),
+      limit: Number(limit),
+      totalCount,
+      totalPages: Math.ceil(totalCount / Number(limit)),
+    },
+    data: shifts,
+  };
+};
+
 export const NotificationServices = {
   createNotification,
   alertNotification,
   getProfessionalNotifications,
   createAlertNotification,
+  getDiscrepancyNotification,
 };

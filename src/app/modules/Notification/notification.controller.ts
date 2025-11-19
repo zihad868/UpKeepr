@@ -36,7 +36,23 @@ const createAlertNotification = catchAsync(async (req, res) => {
   });
 });
 
+const getDiscrepancyNotification = catchAsync(async (req, res) => {
+  const managerId = req.user.id;
+
+  const shiftRequests = await NotificationServices.getDiscrepancyNotification(
+    managerId,
+    req.query
+  );
+
+  sendResponse(res, {
+    statusCode: 200,
+    message: "Discrepancy notification retive sucessfully",
+    data: shiftRequests,
+  });
+});
+
 export const notificationController = {
   getProfessionalNotifications,
   createAlertNotification,
+  getDiscrepancyNotification,
 };
