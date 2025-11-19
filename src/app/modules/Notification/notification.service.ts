@@ -85,7 +85,7 @@ const alertNotification = async (
       body: `You have a ${notificationType} alert for shift ${shiftId}`,
     },
     data: {
-      userId: userId,
+      professionalId: userId,
       shiftId: shiftId,
       notificationType: notificationType,
       managerId: managerId || "",

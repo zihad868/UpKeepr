@@ -40,12 +40,13 @@ model User {
   updatedAt      DateTime   @updatedAt
 
   // Relations
-  subscription       Subscription?
-  createdShifts      Shift[]             @relation("ShiftCreator")
-  assignedShifts     Shift[]             @relation("ShiftAssignee")
-  shiftRequests      ShiftRequest[]
-  notifications      Notification[]
-  alertNotifications AlertNotification[]
+  subscription         Subscription?
+  createdShifts        Shift[]             @relation("ShiftCreator")
+  assignedShifts       Shift[]             @relation("ShiftAssignee")
+  shiftRequests        ShiftRequest[]
+  notifications        Notification[]
+  managerNotifications AlertNotification[] @relation("ManagerAlerts")
+  alertNotifications   AlertNotification[] @relation("ProfessionalAlerts")
 
   @@map("Users")
 }
@@ -144,11 +145,13 @@ model Feedback {
 }
 
 model AlertNotification {
-  id     String @id @default(cuid())
-  userId String
-  note   String
+  id             String @id @default(cuid())
+  managerId      String
+  professionalId String
+  note           String
 
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  professional User @relation("ProfessionalAlerts", fields: [professionalId], references: [id], onDelete: Cascade)
+  manager      User @relation("ManagerAlerts", fields: [managerId], references: [id], onDelete: Cascade)
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
