@@ -7,6 +7,8 @@ import { ShiftRequestRoutes } from "../modules/ShiftRequest/shiftRequest.route";
 import { NotificationRoutes } from "../modules/Notification/notification.routes";
 import { FeedbackRoutes } from "../modules/Feedback/feedback.route";
 import { HelpCenterRoutes } from "../modules/HelpCenter/helpCenter.routes";
+import { SubscriptionPackageRoutes } from "../modules/Subscription-package/subscription.route";
+import { UserSubscriptionRoutes } from "../modules/User-subscription/user-subscription.route";
 
 const router = express.Router();
 
@@ -39,6 +41,14 @@ const moduleRoutes = [
     path: "/help-center",
     route: HelpCenterRoutes,
   },
+  {
+    path: "/package",
+    route: SubscriptionPackageRoutes,
+  },
+  {
+    path: "/user-subscription",
+    route: UserSubscriptionRoutes,
+  }
 ];
 
 moduleRoutes.forEach((route) => router.use(route.path, route.route));
