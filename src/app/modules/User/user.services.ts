@@ -1,21 +1,16 @@
-import prisma from "../../../shared/prisma";
-import ApiError from "../../../errors/ApiErrors";
-import { IUser, IUserFilterRequest } from "./user.interface";
-import * as bcrypt from "bcrypt";
-import { IPaginationOptions } from "../../../interfaces/paginations";
-import { paginationHelper } from "../../../helpers/paginationHelper";
 import {
-  Prisma,
   ShiftStatus,
   User,
-  UserRole,
-  UserStatus,
+  UserRole
 } from "@prisma/client";
-import { userSearchAbleFields } from "./user.costant";
-import config from "../../../config";
+import * as bcrypt from "bcrypt";
 import httpStatus from "http-status";
-import { sendEmail } from "../../utils/sendEmail";
+import config from "../../../config";
+import ApiError from "../../../errors/ApiErrors";
+import prisma from "../../../shared/prisma";
 import { html } from "../../utils/emailverification";
+import { sendEmail } from "../../utils/sendEmail";
+import { IUser } from "./user.interface";
 
 // Create a new user in the database.
 const createUserIntoDb = async (payload: Partial<User>) => {
