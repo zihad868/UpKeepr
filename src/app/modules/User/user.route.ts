@@ -19,17 +19,15 @@ router.post(
 // *!get all  user
 router.get("/", userController.getUsers);
 
+router.get("/user-assigned-shifts", auth(), userController.getUserAssignShift);
+
 router.get(
   "/manager-stats",
   auth(UserRole.MANAGER),
   userController.managerStats
 );
 
-router.get(
-  "/professional-stats",
-  auth(),
-  userController.professionalStats
-);
+router.get("/professional-stats", auth(), userController.professionalStats);
 
 // *! update
 // *!update profile user

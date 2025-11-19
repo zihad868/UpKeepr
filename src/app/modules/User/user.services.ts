@@ -4,7 +4,13 @@ import { IUser, IUserFilterRequest } from "./user.interface";
 import * as bcrypt from "bcrypt";
 import { IPaginationOptions } from "../../../interfaces/paginations";
 import { paginationHelper } from "../../../helpers/paginationHelper";
-import { Prisma, ShiftStatus, User, UserRole, UserStatus } from "@prisma/client";
+import {
+  Prisma,
+  ShiftStatus,
+  User,
+  UserRole,
+  UserStatus,
+} from "@prisma/client";
 import { userSearchAbleFields } from "./user.costant";
 import config from "../../../config";
 import httpStatus from "http-status";
@@ -417,6 +423,49 @@ const managerStats = async (userId: string) => {
     inactiveEmployeeList: Array.from(inactiveEmployeesMap.values()), // Full details
   };
 };
+
+const getUserAssignShift = async (
+  managerId: string,
+  professionId: string,
+  query: any
+) => {
+  const { page = 1, limit = 10 } = query;
+
+  const skip = (Number(page) - 1) * Number(limit);
+  const take = Number(limit);
+
+  // Main query with pagination
+  const shifts = await prisma.shift.findMany({
+    where: {
+      assignedToId: professionId,
+      createdById: managerId,
+    },
+    skip,
+    take,
+    orderBy: {
+      createdAt: "desc", // optional: order by latest
+    },
+  });
+
+  // Count total for pagination metadata
+  const total = await prisma.shift.count({
+    where: {
+      assignedToId: professionId,
+      createdById: managerId,
+    },
+  });
+
+  return {
+    meta: {
+      total,
+      page: Number(page),
+      limit: Number(limit),
+      totalPages: Math.ceil(total / Number(limit)),
+    },
+    data: shifts,
+  };
+};
+
 export const userService = {
   createUserIntoDb,
   getUsersFromDb,
@@ -425,4 +474,5 @@ export const userService = {
   resendOtp,
   professionalStats,
   managerStats,
+  getUserAssignShift,
 };

@@ -120,6 +120,23 @@ const managerStats = catchAsync(async (req: Request, res: Response) => {
   });
 });
 
+const getUserAssignShift = catchAsync(async (req: Request, res: Response) => {
+  const managerId = req.user.id;
+  const professionId = req.query.professionId;
+
+  const result = await userService.getUserAssignShift(
+    managerId,
+    professionId as string,
+    req.query
+  );
+
+  sendResponse(res, {
+    statusCode: httpStatus.OK,
+    message: "Retrive user assign shift successfully!",
+    data: result,
+  });
+});
+
 export const userController = {
   createUser,
   getUsers,
@@ -127,4 +144,5 @@ export const userController = {
   updateUser,
   professionalStats,
   managerStats,
+  getUserAssignShift,
 };
