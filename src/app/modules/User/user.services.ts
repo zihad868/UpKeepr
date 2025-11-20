@@ -404,7 +404,8 @@ const managerStats = async (userId: string) => {
 
   // Calculate unique employees with their details
   const activeEmployeesMap = new Map<string, any>();
-  const inactiveEmployeesMap = new Map<string, any>();
+  const filledEmployeesMap = new Map<string, any>();
+  const completedEmployeesMap = new Map<string, any>();
   const statusCount: Record<string, number> = {};
 
   shifts.forEach((shift) => {
@@ -413,28 +414,34 @@ const managerStats = async (userId: string) => {
 
     // Count unique employees with details
     if (shift.assignedTo) {
+      // Active employees (currently working)
       if (shift.status === ShiftStatus.WORKING) {
         activeEmployeesMap.set(shift.assignedTo.id, shift.assignedTo);
       }
-      if (
-        shift.status === ShiftStatus.FILLED ||
-        shift.status === ShiftStatus.COMPLETED
-      ) {
-        inactiveEmployeesMap.set(shift.assignedTo.id, shift.assignedTo);
+      
+      // Filled employees (assigned but not started yet)
+      if (shift.status === ShiftStatus.FILLED) {
+        filledEmployeesMap.set(shift.assignedTo.id, shift.assignedTo);
+      }
+      
+      // Completed employees (finished their shifts)
+      if (shift.status === ShiftStatus.COMPLETED) {
+        completedEmployeesMap.set(shift.assignedTo.id, shift.assignedTo);
       }
     }
   });
 
   return {
     activeEmployees: activeEmployeesMap.size, // unique WORKING employees count
-    inactiveEmployees: inactiveEmployeesMap.size, // unique FILLED/COMPLETED employees count
+    filledEmployees: filledEmployeesMap.size, // unique FILLED employees count
+    completedEmployees: completedEmployeesMap.size, // unique COMPLETED employees count
     totalCreatedShifts: shifts.length,
     shiftBreakdown: statusCount,
-    activeEmployeeList: Array.from(activeEmployeesMap.values()), // Full details
-    inactiveEmployeeList: Array.from(inactiveEmployeesMap.values()), // Full details
+    activeEmployeeList: Array.from(activeEmployeesMap.values()), // WORKING employees details
+    filledEmployeeList: Array.from(filledEmployeesMap.values()), // FILLED employees details
+    completedEmployeeList: Array.from(completedEmployeesMap.values()), // COMPLETED employees details
   };
 };
-
 const getUserAssignShift = async (
   managerId: string,
   professionId: string,
