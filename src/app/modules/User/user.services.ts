@@ -93,6 +93,7 @@ const createUserIntoDb = async (payload: Partial<User>) => {
       employmentType: payload.employmentType,
       joiningDate: payload.joiningDate,
       leavingDate: payload.leavingDate,
+      emplyeeId: payload.emplyeeId,
       
       // FCM tokens
       fcmTokens: fcmTokensArray,
@@ -126,6 +127,7 @@ const createUserIntoDb = async (payload: Partial<User>) => {
       staffCode: true,
       workLocation: true,
       employmentType: true,
+      emplyeeId: true,
       joiningDate: true,
       haveSmartId: true,
       isAgreeTerms: true,

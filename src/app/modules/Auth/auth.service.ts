@@ -91,7 +91,10 @@ const getMyProfile = async (userId: string) => {
     },
     include: {
       subscription: true,
-    },
+      
+
+    }
+    
   });
 
   return userProfile;
