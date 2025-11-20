@@ -1,4 +1,9 @@
-import { Shift, ShiftRequestStatus, ShiftStatus, UserRole } from "@prisma/client";
+import {
+  Shift,
+  ShiftRequestStatus,
+  ShiftStatus,
+  UserRole,
+} from "@prisma/client";
 import prisma from "../../../shared/prisma";
 import ApiError from "../../../errors/ApiErrors";
 
@@ -128,22 +133,22 @@ const updateShift = async (id: string, payload: Partial<TShiftPayload>) => {
   const existingShift = await prisma.shift.findUnique({
     where: { id },
   });
-  
+
   if (!existingShift) {
     throw new ApiError(httpStatus.NOT_FOUND, "Shift not found");
   }
 
   // Prepare the data object with proper transformations
   const updateData: any = { ...payload };
-  
+
   if (payload.startTime) {
     updateData.startTime = new Date(payload.startTime);
   }
-  
+
   if (payload.endTime) {
     updateData.endTime = new Date(payload.endTime);
   }
-  
+
   if (payload.date) {
     updateData.date = new Date(payload.date);
   }
@@ -170,7 +175,7 @@ const cancelShift = async (
         assignedTo: true,
         requests: {
           where: {
-            status: ShiftRequestStatus.PENDING,
+            status: ShiftRequestStatus.PENDING || ShiftRequestStatus.APPROVED,
           },
           include: {
             user: true,
@@ -222,7 +227,7 @@ const cancelShift = async (
         tx,
         shift.createdById,
         shiftId,
-        "PROFESSIONAL_CANCELLED_SHIFT",
+        "CANCELLED_SHIFT",
         shift.createdBy.fcmTokens || []
       );
 
@@ -233,8 +238,10 @@ const cancelShift = async (
           status: ShiftStatus.OPEN,
           assignedToId: null,
           filledSlots: 0,
-          description: reason 
-            ? `${shift.description || ""}\n\n[Professional Cancellation] Reason: ${reason}`.trim()
+          description: reason
+            ? `${
+                shift.description || ""
+              }\n\n[Professional Cancellation] Reason: ${reason}`.trim()
             : shift.description,
         },
         include: {
@@ -266,10 +273,13 @@ const cancelShift = async (
         cancelledBy: "PROFESSIONAL",
         notifiedManager: true,
       };
-    } 
-    
+    }
+
     // 5. MANAGER/SUPER_ADMIN cancellation
-    else if (userRole === UserRole.MANAGER || userRole === UserRole.SUPER_ADMIN) {
+    else if (
+      userRole === UserRole.MANAGER ||
+      userRole === UserRole.SUPER_ADMIN
+    ) {
       // Manager can only cancel their own created shifts
       if (shift.createdById !== userId) {
         throw new ApiError(
@@ -336,8 +346,10 @@ const cancelShift = async (
           status: ShiftStatus.CANCELLED,
           assignedToId: null,
           filledSlots: 0,
-          description: reason 
-            ? `${shift.description || ""}\n\n[Manager Cancellation] Reason: ${reason}`.trim()
+          description: reason
+            ? `${
+                shift.description || ""
+              }\n\n[Manager Cancellation] Reason: ${reason}`.trim()
             : shift.description,
         },
         include: {
@@ -365,8 +377,6 @@ const cancelShift = async (
     );
   });
 };
-
-
 
 const updateShiftStartTimeEndTime = async (id: string, payload: any) => {
   const { userId, startTime, endTime } = payload;
@@ -592,5 +602,5 @@ export const ShiftServices = {
   updateShiftStartTimeEndTime,
   shiftStartandEndTime,
   getMyShiftsByDate,
-  cancelShift
+  cancelShift,
 };
