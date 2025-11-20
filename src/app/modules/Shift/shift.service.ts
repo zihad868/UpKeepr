@@ -122,32 +122,39 @@ const getSingleShift = async (id: string) => {
   return shift;
 };
 
-const updateShift = async (id: string, payload: Partial<Shift>) => {
-  const shift = await prisma.shift.update({
-    where: {
-      id,
-    },
-    data: payload,
+const updateShift = async (id: string, payload: Partial<TShiftPayload>) => {
+  // Verify shift exists
+  const existingShift = await prisma.shift.findUnique({
+    where: { id },
   });
-
-  // If start time or end time was updated, reschedule notifications
-  if (payload.startTime || payload.endTime) {
-    try {
-      // First remove any existing scheduled notifications
-      await removeShiftAlerts(id);
-
-      // Then schedule new notifications if we have both times
-      if (shift.startTime && shift.endTime) {
-        await scheduleShiftAlerts(id);
-      }
-    } catch (err) {
-      console.error("Failed to update shift alerts:", err);
-      // Don't throw - notification failure shouldn't prevent shift update
-    }
+  
+  if (!existingShift) {
+    throw new ApiError(httpStatus.NOT_FOUND, "Shift not found");
   }
 
-  return shift;
+  // Prepare the data object with proper transformations
+  const updateData: any = { ...payload };
+  
+  if (payload.startTime) {
+    updateData.startTime = new Date(payload.startTime);
+  }
+  
+  if (payload.endTime) {
+    updateData.endTime = new Date(payload.endTime);
+  }
+  
+  if (payload.date) {
+    updateData.date = new Date(payload.date);
+  }
+
+  const shift = await prisma.shift.update({
+    where: { id },
+    data: updateData,
+  });
+
+  // Rest of your code...
 };
+
 
 const updateShiftStartTimeEndTime = async (id: string, payload: any) => {
   const { userId, startTime, endTime } = payload;

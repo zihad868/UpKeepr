@@ -12,7 +12,7 @@ router.post('/create',
 router.get('/', ShiftControllers.getAllShifts);
 router.get('/:id', ShiftControllers.getSingleShift);
 router.patch('/:id',
-     auth(UserRole.MANAGER, UserRole.SUPER_ADMIN),
+     auth(),
       ShiftControllers.updateShift);
 router.delete('/:id', auth(UserRole.MANAGER, UserRole.SUPER_ADMIN), ShiftControllers.deleteShift);
 router.patch('/shift-start-end-time/:id',
