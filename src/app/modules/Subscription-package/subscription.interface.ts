@@ -12,4 +12,5 @@ export interface ISubscriptionPackage {
 export interface IPurchaseSubscription {
   userId: string;
   packageId: string;
+  paymentId: string;
 }

@@ -73,6 +73,7 @@ model UserSubscription {
   startDate  DateTime @default(now())
   endDate    DateTime
   isActive   Boolean  @default(true)
+  paymentId  String
 
   // Relations
   user       User     @relation(fields: [userId], references: [id])

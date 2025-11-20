@@ -54,6 +54,7 @@ const purchaseSubscription = async (data: IPurchaseSubscription) => {
     data: {
       userId: data.userId,
       packageId: data.packageId,
+      paymentId: data.paymentId,
       startDate,
       endDate,
       isActive: true,

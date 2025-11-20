@@ -7,11 +7,12 @@ import httpStatus from "http-status";
 const purchaseSubscriptionController = catchAsync(
   async (req: Request, res: Response) => {
     const userId = req.user?.id; // From auth middleware
-    const { packageId } = req.body;
+    const { packageId, paymentId } = req.body;
 
     const result = await userSubscriptionService.purchaseSubscription({
       userId,
       packageId,
+      paymentId,
     });
 
     sendResponse(res, {
