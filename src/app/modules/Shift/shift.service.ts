@@ -57,7 +57,21 @@ const getAllShifts = async (query: any) => {
     },
     skip,
     take,
+    include: {
+      requests: true,      // keep full request data
+      _count: {
+        select: {
+          requests: true,  // count number of requests
+        },
+      },
+    },
   });
+
+  // Add totalRequests field in response
+  const formattedShifts = shifts.map((shift) => ({
+    ...shift,
+    totalRequests: shift._count.requests,
+  }));
 
   return {
     meta: {
@@ -66,9 +80,10 @@ const getAllShifts = async (query: any) => {
       totalCount,
       totalPages: Math.ceil(totalCount / Number(limit)),
     },
-    data: shifts,
+    data: formattedShifts,
   };
 };
+
 
 const getSingleShift = async (id: string) => {
   const shift = await prisma.shift.findUnique({
