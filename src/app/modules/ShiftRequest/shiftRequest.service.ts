@@ -19,6 +19,14 @@ const createShiftRequest = async (payload: ShiftRequest) => {
     },
   });
 
+  const manager = await prisma.user.findUnique({
+    where: { id: shiftData.createdById },
+  });
+
+  if (!manager) {
+    throw new ApiError(httpStatus.NOT_FOUND, "Manager not found");
+  }
+
   console.log("shift", shift);
   console.log(payload);
 
@@ -26,9 +34,23 @@ const createShiftRequest = async (payload: ShiftRequest) => {
     throw new ApiError(400, "You have already requested for this shift");
   }
 
-  const shiftRequest = await prisma.shiftRequest.create({
-    data: payload,
+  const shiftRequest = await prisma.$transaction(async (tx) => {
+    const shiftRequest = await prisma.shiftRequest.create({
+      data: payload,
+    });
+
+    // send approval notification
+    await NotificationServices.createNotification(
+      tx,
+      payload.userId,
+      payload.shiftId,
+      "REQUEST_SHIFT",
+      manager.fcmTokens || ""
+    );
+
+    return shiftRequest;
   });
+
   return shiftRequest;
 };
 
