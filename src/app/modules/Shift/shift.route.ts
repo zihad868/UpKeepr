@@ -19,6 +19,11 @@ router.patch('/shift-start-end-time/:id',
      auth(UserRole.MANAGER, UserRole.SUPER_ADMIN, UserRole.PROFESSIONAL),
       ShiftControllers.updateShiftStartTimeEndTime);
 
+router.patch('/cancel/:id',
+    auth(),
+    ShiftControllers.cancelShift
+);
+
 
 router.get('/my-shifts/by-date', 
   auth(UserRole.MANAGER, UserRole.SUPER_ADMIN),

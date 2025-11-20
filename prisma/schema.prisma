@@ -25,6 +25,7 @@ model User {
   employmentType String?
   address        String?
   staffCode      String?
+  emplyeeId      String?
   designation    String?
   department     String?
   // experience   
@@ -91,6 +92,7 @@ model Shift {
   startTime       DateTime
   endTime         DateTime
   location        String
+  reason          String?
   department      String
   moneyPaid       Float       @default(0)
   status          ShiftStatus @default(OPEN)

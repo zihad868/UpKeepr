@@ -1,4 +1,4 @@
-import { Shift, ShiftStatus } from "@prisma/client";
+import { Shift, ShiftRequestStatus, ShiftStatus, UserRole } from "@prisma/client";
 import prisma from "../../../shared/prisma";
 import ApiError from "../../../errors/ApiErrors";
 
@@ -8,6 +8,7 @@ import {
 } from "../../../utils/AutomatedAlertSystem/alert.service";
 import { TShiftPayload } from "./shift.interface";
 import httpStatus from "http-status";
+import { NotificationServices } from "../Notification/notification.service";
 
 export const createShift = async (
   createdById: string,
@@ -154,6 +155,217 @@ const updateShift = async (id: string, payload: Partial<TShiftPayload>) => {
 
   // Rest of your code...
 };
+const cancelShift = async (
+  shiftId: string,
+  userId: string,
+  userRole: UserRole,
+  reason?: string
+) => {
+  return await prisma.$transaction(async (tx) => {
+    // 1. Fetch shift with relations
+    const shift = await tx.shift.findUnique({
+      where: { id: shiftId },
+      include: {
+        createdBy: true,
+        assignedTo: true,
+        requests: {
+          where: {
+            status: ShiftRequestStatus.PENDING,
+          },
+          include: {
+            user: true,
+          },
+        },
+      },
+    });
+
+    if (!shift) {
+      throw new ApiError(httpStatus.NOT_FOUND, "Shift not found");
+    }
+
+    // 2. Prevent cancelling already completed shifts
+    if (shift.status === ShiftStatus.COMPLETED) {
+      throw new ApiError(
+        httpStatus.BAD_REQUEST,
+        "Cannot cancel a completed shift"
+      );
+    }
+
+    // 3. Prevent cancelling already cancelled shifts
+    if (shift.status === ShiftStatus.CANCELLED) {
+      throw new ApiError(
+        httpStatus.BAD_REQUEST,
+        "This shift is already cancelled"
+      );
+    }
+
+    // 4. Role-based authorization
+    if (userRole === UserRole.PROFESSIONAL) {
+      // Professional can only cancel their assigned shifts
+      if (shift.assignedToId !== userId) {
+        throw new ApiError(
+          httpStatus.FORBIDDEN,
+          "You are not assigned to this shift"
+        );
+      }
+
+      // Professional cannot cancel if shift has already started (WORKING)
+      if (shift.status === ShiftStatus.WORKING) {
+        throw new ApiError(
+          httpStatus.BAD_REQUEST,
+          "Cannot cancel a shift that has already started. Please contact your manager."
+        );
+      }
+
+      // Professional cancellation - notify manager
+      await NotificationServices.createNotification(
+        tx,
+        shift.createdById,
+        shiftId,
+        "PROFESSIONAL_CANCELLED_SHIFT",
+        shift.createdBy.fcmTokens || []
+      );
+
+      // Update shift: remove assignment and set back to OPEN
+      const cancelledShift = await tx.shift.update({
+        where: { id: shiftId },
+        data: {
+          status: ShiftStatus.OPEN,
+          assignedToId: null,
+          filledSlots: 0,
+          description: reason 
+            ? `${shift.description || ""}\n\n[Professional Cancellation] Reason: ${reason}`.trim()
+            : shift.description,
+        },
+        include: {
+          createdBy: {
+            select: {
+              id: true,
+              name: true,
+              email: true,
+            },
+          },
+        },
+      });
+
+      // Update the approved shift request back to CANCELLED
+      await tx.shiftRequest.updateMany({
+        where: {
+          shiftId,
+          userId,
+          status: ShiftRequestStatus.APPROVED,
+        },
+        data: {
+          status: ShiftRequestStatus.CANCELLED,
+          respondedAt: new Date(),
+        },
+      });
+
+      return {
+        shift: cancelledShift,
+        cancelledBy: "PROFESSIONAL",
+        notifiedManager: true,
+      };
+    } 
+    
+    // 5. MANAGER/SUPER_ADMIN cancellation
+    else if (userRole === UserRole.MANAGER || userRole === UserRole.SUPER_ADMIN) {
+      // Manager can only cancel their own created shifts
+      if (shift.createdById !== userId) {
+        throw new ApiError(
+          httpStatus.FORBIDDEN,
+          "You can only cancel shifts that you created"
+        );
+      }
+
+      // Notify assigned professional if shift was filled/working
+      if (shift.assignedToId && shift.assignedTo) {
+        await NotificationServices.createNotification(
+          tx,
+          shift.assignedToId,
+          shiftId,
+          "SHIFT_CANCELLED_BY_MANAGER",
+          shift.assignedTo.fcmTokens || []
+        );
+      }
+
+      // Reject all pending shift requests
+      if (shift.requests.length > 0) {
+        await tx.shiftRequest.updateMany({
+          where: {
+            shiftId,
+            status: ShiftRequestStatus.PENDING,
+          },
+          data: {
+            status: ShiftRequestStatus.REJECTED,
+            respondedAt: new Date(),
+          },
+        });
+
+        // Notify each user whose request was rejected
+        for (const request of shift.requests) {
+          await NotificationServices.createNotification(
+            tx,
+            request.userId,
+            shiftId,
+            "SHIFT_REQUEST_REJECTED",
+            request.user.fcmTokens || []
+          );
+        }
+      }
+
+      // Update approved request to CANCELLED if exists
+      if (shift.assignedToId) {
+        await tx.shiftRequest.updateMany({
+          where: {
+            shiftId,
+            userId: shift.assignedToId,
+            status: ShiftRequestStatus.APPROVED,
+          },
+          data: {
+            status: ShiftRequestStatus.CANCELLED,
+            respondedAt: new Date(),
+          },
+        });
+      }
+
+      // Update shift status to CANCELLED
+      const cancelledShift = await tx.shift.update({
+        where: { id: shiftId },
+        data: {
+          status: ShiftStatus.CANCELLED,
+          assignedToId: null,
+          filledSlots: 0,
+          description: reason 
+            ? `${shift.description || ""}\n\n[Manager Cancellation] Reason: ${reason}`.trim()
+            : shift.description,
+        },
+        include: {
+          createdBy: {
+            select: {
+              id: true,
+              name: true,
+              email: true,
+            },
+          },
+        },
+      });
+
+      return {
+        shift: cancelledShift,
+        cancelledBy: "MANAGER",
+        notifiedProfessional: shift.assignedToId ? true : false,
+        rejectedRequests: shift.requests.length,
+      };
+    }
+
+    throw new ApiError(
+      httpStatus.FORBIDDEN,
+      "You are not authorized to cancel this shift"
+    );
+  });
+};
+
 
 
 const updateShiftStartTimeEndTime = async (id: string, payload: any) => {
@@ -380,4 +592,5 @@ export const ShiftServices = {
   updateShiftStartTimeEndTime,
   shiftStartandEndTime,
   getMyShiftsByDate,
+  cancelShift
 };

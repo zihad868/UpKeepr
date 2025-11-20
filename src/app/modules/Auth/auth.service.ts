@@ -83,7 +83,6 @@ const loginUser = async (payload: { email: string; password: string; fcmtoken: s
     email: userData.email,
   };
 };
-
 // get user profile
 const getMyProfile = async (userId: string) => {
   const userProfile = await prisma.user.findUnique({
