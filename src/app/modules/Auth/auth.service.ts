@@ -90,6 +90,9 @@ const getMyProfile = async (userId: string) => {
     where: {
       id: userId,
     },
+    include: {
+      subscription: true,
+    },
   });
 
   return userProfile;
