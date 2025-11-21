@@ -63,6 +63,8 @@ const getAllShifts = async (query: any) => {
     skip,
     take,
   });
+  // console.log(shifts);dadasdasd
+  // console.log(shifts);dadas
 
   return {
     meta: {
