@@ -5,11 +5,10 @@ const generateToken = (payload: any, secret: Secret, expiresIn: string) => {
         payload,
         secret,
         {
-            algorithm: 'HS256',
-            expiresIn
+            expiresIn,
+            algorithm: 'HS256'
         }
     );
-
     return token;
 };
 
