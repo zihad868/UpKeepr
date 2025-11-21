@@ -68,6 +68,7 @@ const getAllShifts = async (query: any) => {
   });
   // console.log(shifts);dadasdasd
   // console.log(shifts);dadas
+  // console.log(shifts);dadas
 
   // Add totalRequests field in response
   const formattedShifts = shifts.map((shift) => ({
