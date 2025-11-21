@@ -8,6 +8,7 @@ export interface IUser {
   password: string;
   role: UserRole;
   profession:string;
+  emplyeeId?:string;
   promoCode:string;
   status: UserStatus;
   isDeleted:boolean;
