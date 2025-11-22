@@ -331,7 +331,7 @@ const getDiscrepancyNotification = async (managerId: string, query: any) => {
   const shiftNotifications = await prisma.notification.findMany({
     where: {
       managerId: managerId,
-      notificationType: "REQUEST_SHIFT",
+      notificationType: { in: ["REQUEST_SHIFT", "CANCELLED_SHIFT"] },
     },
     select: {
       id: true,

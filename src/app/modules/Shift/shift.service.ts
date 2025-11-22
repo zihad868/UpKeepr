@@ -63,10 +63,10 @@ const getAllShifts = async (query: any) => {
     skip,
     take,
     include: {
-      requests: true,      // keep full request data
+      requests: true, // keep full request data
       _count: {
         select: {
-          requests: true,  // count number of requests
+          requests: true, // count number of requests
         },
       },
     },
@@ -244,7 +244,8 @@ const cancelShift = async (
         shift.createdById,
         shiftId,
         "CANCELLED_SHIFT",
-        shift.createdBy.fcmTokens || []
+        shift.createdBy.fcmTokens || [],
+        shift.createdById
       );
 
       // Update shift: remove assignment and set back to OPEN
