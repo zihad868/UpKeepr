@@ -52,36 +52,35 @@ model User {
   @@map("Users")
 }
 
-
 model SubcriptionPackage {
-  id            String             @id @default(cuid())
-  name          String
-  features      Json?
-  maxShifts     Int
-  price         Float
-  expiryDays    Int?
-  createdAt     DateTime           @default(now())
-  updatedAt     DateTime           @updatedAt
+  id         String   @id @default(cuid())
+  name       String
+  features   Json?
+  maxShifts  Int
+  price      Float
+  expiryDays Int?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
 
   // Back relation
   subscriptions UserSubscription[]
 }
 
 model UserSubscription {
-  id         String   @id @default(cuid())
-  userId     String
-  packageId  String
-  startDate  DateTime @default(now())
-  endDate    DateTime
-  isActive   Boolean  @default(true)
-  paymentId  String?
+  id        String   @id @default(cuid())
+  userId    String
+  packageId String
+  startDate DateTime @default(now())
+  endDate   DateTime
+  isActive  Boolean  @default(true)
+  paymentId String?
 
   // Relations
-  user       User     @relation(fields: [userId], references: [id])
-  package    SubcriptionPackage  @relation(fields: [packageId], references: [id])
+  user    User               @relation(fields: [userId], references: [id])
+  package SubcriptionPackage @relation(fields: [packageId], references: [id])
 
-  createdAt  DateTime @default(now())
-  updatedAt  DateTime @updatedAt
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 }
 
 model Shift {
@@ -136,6 +135,7 @@ model ShiftRequest {
 model Notification {
   id               String  @id @default(cuid())
   userId           String
+  managerId        String?
   shiftId          String
   notificationType String
   isRead           Boolean @default(false)

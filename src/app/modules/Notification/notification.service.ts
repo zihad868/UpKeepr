@@ -9,13 +9,15 @@ const createNotification = async (
   userId: string,
   shiftId: string,
   notificationType: string,
-  fcmTokens?: string[]
+  fcmTokens?: string[],
+  managerId?: string
 ) => {
   const notification = await tx.notification.create({
     data: {
       userId,
       shiftId,
       notificationType,
+      managerId,
     },
   });
 
@@ -256,18 +258,32 @@ const getDiscrepancyNotification = async (managerId: string, query: any) => {
 
   const whereConditions: any = { managerId: managerId };
 
-  const totalCount = await prisma.alertNotification.count({
+  // Get total count from both notification types
+  const totalAlertCount = await prisma.alertNotification.count({
     where: whereConditions,
   });
 
-  const shifts = await prisma.alertNotification.findMany({
+  const totalShiftRequestCount = await prisma.notification.count({
+    where: {
+      managerId: managerId,
+      notificationType: "REQUEST_SHIFT",
+    },
+  });
+
+  const totalCount = totalAlertCount + totalShiftRequestCount;
+
+  // Fetch alert notifications (discrepancies)
+  const alertNotifications = await prisma.alertNotification.findMany({
     where: whereConditions,
     orderBy: {
       createdAt: "desc",
     },
     select: {
+      id: true,
+      createdAt: true,
       shift: {
         select: {
+          id: true,
           name: true,
           description: true,
           date: true,
@@ -306,14 +322,107 @@ const getDiscrepancyNotification = async (managerId: string, query: any) => {
     take,
   });
 
+  // Fetch shift request notifications
+  const shiftNotifications = await prisma.notification.findMany({
+    where: {
+      managerId: managerId,
+      notificationType: "REQUEST_SHIFT",
+    },
+    select: {
+      id: true,
+      createdAt: true,
+      notificationType: true,
+      shift: {
+        select: {
+          id: true,
+          name: true,
+          description: true,
+        },
+      },
+      user: {
+        select: {
+          name: true,
+          email: true,
+          phoneNumber: true,
+          profileImage: true,
+          // Include additional professional fields if available
+          company: true,
+          branch: true,
+          experience: true,
+          joiningDate: true,
+          leavingDate: true,
+          workLocation: true,
+          employmentType: true,
+          address: true,
+          staffCode: true,
+          designation: true,
+          department: true,
+          signature: true,
+        },
+      },
+    },
+    skip,
+    take,
+  });
+
+  // Transform and combine both notification types with consistent professional field
+  const combinedNotifications = [
+    ...alertNotifications.map((notification) => ({
+      id: notification.id,
+      type: "ALERT",
+      notificationType: "ALERT",
+      createdAt: notification.createdAt,
+      shift: notification.shift,
+      professional: notification.professional, // Already in professional format
+    })),
+    ...shiftNotifications.map((notification) => ({
+      id: notification.id,
+      type: "SHIFT_REQUEST",
+      notificationType: notification.notificationType,
+      createdAt: notification.createdAt,
+      shift: notification.shift,
+      professional: {
+        name: notification.user.name,
+        email: notification.user.email,
+        phoneNumber: notification.user.phoneNumber,
+        profileImage: notification.user.profileImage,
+        company: notification.user.company,
+        branch: notification.user.branch,
+        experience: notification.user.experience,
+        joiningDate: notification.user.joiningDate,
+        leavingDate: notification.user.leavingDate,
+        workLocation: notification.user.workLocation,
+        employmentType: notification.user.employmentType,
+        address: notification.user.address,
+        staffCode: notification.user.staffCode,
+        designation: notification.user.designation,
+        department: notification.user.department,
+        signature: notification.user.signature,
+      },
+    })),
+  ];
+
+  // Sort combined notifications by creation date
+  combinedNotifications.sort(
+    (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+  );
+
+  // Apply pagination to combined results
+  const paginatedNotifications = combinedNotifications.slice(skip, skip + take);
+
+  console.log("Combined notifications count:", combinedNotifications.length);
+  console.log("Paginated notifications:", paginatedNotifications);
+
   return {
     meta: {
       page: Number(page),
       limit: Number(limit),
       totalCount,
       totalPages: Math.ceil(totalCount / Number(limit)),
+      alertCount: totalAlertCount,
+      shiftRequestCount: totalShiftRequestCount,
     },
-    data: shifts,
+    data: paginatedNotifications,
   };
 };
 

@@ -45,7 +45,8 @@ const createShiftRequest = async (payload: ShiftRequest) => {
       payload.userId,
       payload.shiftId,
       "REQUEST_SHIFT",
-      manager.fcmTokens || ""
+      manager.fcmTokens || "",
+      manager.id
     );
 
     return shiftRequest;
