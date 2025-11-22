@@ -285,6 +285,7 @@ const getDiscrepancyNotification = async (managerId: string, query: any) => {
     select: {
       id: true,
       createdAt: true,
+      note: true, // Include note field
       shift: {
         select: {
           id: true,
@@ -376,6 +377,7 @@ const getDiscrepancyNotification = async (managerId: string, query: any) => {
       type: "ALERT",
       notificationType: "ALERT",
       createdAt: notification.createdAt,
+      note: notification.note, // Include note for alert notifications
       shift: notification.shift,
       professional: notification.professional, // Already in professional format
     })),
@@ -384,6 +386,7 @@ const getDiscrepancyNotification = async (managerId: string, query: any) => {
       type: "SHIFT_REQUEST",
       notificationType: notification.notificationType,
       createdAt: notification.createdAt,
+      note: null, // Shift requests typically don't have notes
       shift: notification.shift,
       professional: {
         name: notification.user.name,
