@@ -13,13 +13,13 @@ router.get(
 
 router.get(
   "/discrepancy-notification",
-  auth(),
+  auth(UserRole.MANAGER, UserRole.SUPER_ADMIN),
   notificationController.getDiscrepancyNotification
 );
 
 router.post(
   "/discrepancy-notification",
-  auth(UserRole.MANAGER),
+  auth(UserRole.PROFESSIONAL),
   notificationController.createAlertNotification
 );
 
