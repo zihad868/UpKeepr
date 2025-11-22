@@ -7,7 +7,7 @@ const router = express.Router();
 
 router.get(
   "/professional-notification",
-  auth(UserRole.MANAGER),
+  auth(UserRole.PROFESSIONAL),
   notificationController.getProfessionalNotifications
 );
 
@@ -19,7 +19,7 @@ router.get(
 
 router.post(
   "/discrepancy-notification",
-  auth(),
+  auth(UserRole.MANAGER),
   notificationController.createAlertNotification
 );
 
