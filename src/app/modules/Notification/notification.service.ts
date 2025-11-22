@@ -270,7 +270,7 @@ const getDiscrepancyNotification = async (managerId: string, query: any) => {
   const totalShiftRequestCount = await prisma.notification.count({
     where: {
       managerId: managerId,
-      notificationType: "REQUEST_SHIFT",
+      notificationType: { in: ["REQUEST_SHIFT", "CANCELLED_SHIFT"] },
     },
   });
 
