@@ -429,9 +429,23 @@ const updateShiftStartTimeEndTime = async (id: string, payload: any) => {
     throw new ApiError(404, "Shift not found");
   }
 
-  // Authorization: Only assigned user can update start/end time
-  if (existingShift.assignedToId !== userId) {
-    throw new ApiError(403, "You are not assigned to this shift");
+  // Fetch user to check role
+  const user = await prisma.user.findUnique({
+    where: { id: userId },
+    select: { id: true, role: true }
+  });
+
+  if (!user) {
+    throw new ApiError(404, "User not found");
+  }
+
+  // Authorization: Only assigned user OR manager can update start/end time
+  const isAssignedProfessional = existingShift.assignedToId === userId;
+  const isManager = user.role === UserRole.MANAGER;
+  const isShiftCreator = existingShift.createdById === userId;
+
+  if (!isAssignedProfessional && !isManager) {
+    throw new ApiError(403, "You are not authorized to update this shift");
   }
 
   // Prevent updates on completed or cancelled shifts
@@ -452,8 +466,8 @@ const updateShiftStartTimeEndTime = async (id: string, payload: any) => {
   if (startTime) {
     const newStartTime = new Date(startTime);
 
-    // Optional: Prevent setting start time in the past
-    if (newStartTime < new Date()) {
+    // If manager is starting shift, allow past start times (for real-world scenarios)
+    if (!isManager && newStartTime < new Date()) {
       throw new ApiError(400, "Start time cannot be in the past");
     }
 
@@ -464,7 +478,7 @@ const updateShiftStartTimeEndTime = async (id: string, payload: any) => {
       existingShift.status === ShiftStatus.OPEN ||
       existingShift.status === ShiftStatus.FILLED
     ) {
-      newStatus = ShiftStatus.WORKING; // ✅ FIXED: FILLED theke WORKING kora holo
+      newStatus = ShiftStatus.WORKING;
     }
   }
 
@@ -481,7 +495,13 @@ const updateShiftStartTimeEndTime = async (id: string, payload: any) => {
       throw new ApiError(400, "Start time must be set before ending the shift");
     }
 
-    if (newEndTime <= effectiveStartTime) {
+    // For managers, allow some flexibility in end time validation
+    if (!isManager && newEndTime <= effectiveStartTime) {
+      throw new ApiError(400, "End time must be after start time");
+    }
+
+    // Additional check for managers - end time should be reasonable
+    if (isManager && newEndTime <= effectiveStartTime) {
       throw new ApiError(400, "End time must be after start time");
     }
 
@@ -492,6 +512,20 @@ const updateShiftStartTimeEndTime = async (id: string, payload: any) => {
   // === UPDATE STATUS ONLY IF CHANGED ===
   if (newStatus !== existingShift.status) {
     updateData.status = newStatus;
+  }
+
+  // === CREATE ALERT NOTIFICATION IF MANAGER IS ACTING ON BEHALF ===
+  if (isManager && !isAssignedProfessional && (startTime || endTime)) {
+    const actionType = startTime && endTime ? "started and ended" : startTime ? "started" : "ended";
+    
+    await prisma.alertNotification.create({
+      data: {
+        managerId: userId,
+        professionalId: existingShift.assignedToId!, // This should exist if we're updating time
+        shiftId: id,
+        note: `Manager ${actionType} shift on behalf of professional. Start: ${startTime || existingShift.startTime}, End: ${endTime || existingShift.endTime}`
+      }
+    });
   }
 
   // === FINAL UPDATE ===
