@@ -4,9 +4,11 @@
 
 The Automated Alert System is designed to send notifications for shifts at specific intervals:
 1. First notification: 15 minutes after shift start
-2. Subsequent notifications: Every 3 hours until shift end
+2. Subsequent notifications: Every 2 hours until shift end
 
 ## How It Works
+
+**Note:** This system is compatible with BullMQ v3+. The deprecated `QueueScheduler` is not used; repeatable jobs are automatically handled by the Worker.
 
 ### Components
 
@@ -37,9 +39,9 @@ const FIFTEEN_MINUTES = 15 * 60 * 1000; // 15 minutes in milliseconds
 const firstNotificationTime = new Date(shift.startTime.getTime() + FIFTEEN_MINUTES);
 ```
 
-#### Subsequent Notifications (Every 3 Hours)
+#### Subsequent Notifications (Every 2 Hours)
 ```typescript
-const THREE_HOURS = 3 * 60 * 60 * 1000; // 3 hours in milliseconds
+const TWO_HOURS = 2 * 60 * 60 * 1000; // 2 hours in milliseconds
 ```
 
 ### Flow Example
@@ -48,7 +50,7 @@ const THREE_HOURS = 3 * 60 * 60 * 1000; // 3 hours in milliseconds
    ```
    Shift Start: 9:00 AM
    First Alert: 9:15 AM (Start + 15min)
-   Next Alerts: 12:15 PM, 3:15 PM, 6:15 PM, etc. (Every 3 hours)
+   Next Alerts: 11:15 AM, 1:15 PM, 3:15 PM, 5:15 PM, etc. (Every 2 hours)
    Shift End: 8:00 PM (No alerts after this)
    ```
 

@@ -4,7 +4,7 @@ import prisma from "../../shared/prisma";
 import { setRecipientsCache } from "./alert.cash";
 
 const FIFTEEN_MINUTES = 15 * 60 * 1000;
-const THREE_HOURS = 3 * 60 * 60 * 1000;
+const TWO_HOURS = 2 * 60 * 60 * 1000;
 
 export const scheduleShiftAlerts = async (shiftId: string) => {
   console.log(`Scheduling alerts for shift ${shiftId}`);
@@ -32,7 +32,7 @@ export const scheduleShiftAlerts = async (shiftId: string) => {
   const now = new Date();
 
   const testMode = process.env.NODE_ENV === "development";
-  const repeatInterval = testMode ? 3 * 60 * 1000 : THREE_HOURS; // 3 minutes in test mode
+  const repeatInterval = testMode ? 3 * 60 * 1000 : TWO_HOURS; // 3 minutes in test mode
 
   // Calculate the actual startDate:
   // - In test mode use now + 1 minute to make testing fast
@@ -53,7 +53,7 @@ export const scheduleShiftAlerts = async (shiftId: string) => {
   console.log(`Scheduling notifications for shift ${shift.name}:
     - First notification at: ${startDate}
     - Repeat every: ${
-      testMode ? "3 minutes (test)" : THREE_HOURS / (60 * 60 * 1000) + " hours"
+      testMode ? "3 minutes (test)" : TWO_HOURS / (60 * 60 * 1000) + " hours"
     }
     - Until: ${shift.endTime}`);
 

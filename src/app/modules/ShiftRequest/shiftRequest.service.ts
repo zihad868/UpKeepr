@@ -3,6 +3,7 @@ import httpStatus from "http-status";
 import ApiError from "../../../errors/ApiErrors";
 import prisma from "../../../shared/prisma";
 import { NotificationServices } from "../Notification/notification.service";
+import { scheduleShiftAlerts } from "../../../utils/AutomatedAlertSystem/alert.service";
 
 const createShiftRequest = async (payload: ShiftRequest) => {
   const shiftData = await prisma.shift.findUnique({
@@ -186,6 +187,7 @@ const approveRejectShiftRequest = async (
           assignedToId: request.userId,
           filledSlots: { increment: 1 },
           status: ShiftStatus.FILLED, // Update the shift status to WORKING
+          alertsScheduled: true, // Mark as scheduled to prevent duplicate scheduling
         },
       });
 
@@ -206,6 +208,15 @@ const approveRejectShiftRequest = async (
         "SHIFT_REQUEST_APPROVED",
         request.user.fcmTokens || ""
       );
+
+      // Schedule automated shift alerts (15 min after start, then every 2 hours)
+      try {
+        await scheduleShiftAlerts(shift.id);
+        console.log(`Shift alerts scheduled for shift ${shift.id}`);
+      } catch (error) {
+        console.error(`Failed to schedule shift alerts for ${shift.id}:`, error);
+        // Don't fail the approval if scheduling fails
+      }
 
       return {
         message: "Shift request approved successfully",

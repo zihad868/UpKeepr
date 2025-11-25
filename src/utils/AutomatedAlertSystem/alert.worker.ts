@@ -148,17 +148,28 @@ const worker = new Worker(
       return;
     }
 
+
     // Get recipients with retries
     let recipientsArray: string[] = [];
     let attempts = 0;
     const maxAttempts = 3;
 
+    console.log(`[DEBUG] Shift ${shiftId} details:`, {
+      assignedToId: shift.assignedToId,
+      startTime: shift.startTime,
+      endTime: shift.endTime,
+      createdById: shift.createdById,
+    });
+
     while (attempts < maxAttempts && recipientsArray.length === 0) {
       attempts++;
+
+      console.log(`[DEBUG] Attempt ${attempts} to find recipients for shift ${shiftId}`);
 
       // Try cache first
       if (attempts === 1) {
         recipientsArray = await getRecipientsCache(cacheKey);
+        console.log(`[DEBUG] Cache lookup result: ${recipientsArray.length} recipients`);
         if (recipientsArray.length > 0) break;
       }
 
@@ -168,6 +179,9 @@ const worker = new Worker(
       // Get assigned user
       if (shift.assignedToId) {
         recipientsSet.add(shift.assignedToId);
+        console.log(`[DEBUG] Added assigned user: ${shift.assignedToId}`);
+      } else {
+        console.log(`[DEBUG] No assigned user found for shift ${shiftId}`);
       }
 
       // Get approved requests
@@ -179,16 +193,22 @@ const worker = new Worker(
         select: { userId: true },
       });
 
+      console.log(`[DEBUG] Found ${requests.length} approved shift requests`);
+
       for (const r of requests) {
         recipientsSet.add(r.userId);
+        console.log(`[DEBUG] Added user from approved request: ${r.userId}`);
       }
 
       recipientsArray = Array.from(recipientsSet);
+
+      console.log(`[DEBUG] Total recipients found: ${recipientsArray.length}`);
 
       // If we found recipients from DB, update cache
       if (recipientsArray.length > 0) {
         try {
           await setRecipientsCache(cacheKey, recipientsArray);
+          console.log(`[DEBUG] Updated cache with ${recipientsArray.length} recipients`);
           break;
         } catch (err) {
           console.warn("Failed to update recipients cache", err);
@@ -206,6 +226,7 @@ const worker = new Worker(
       console.warn(
         `No recipients found for shift ${shiftId} after ${attempts} attempts`
       );
+      console.warn(`[DEBUG] Shift may not have an assigned user or approved requests`);
       return;
     }
 

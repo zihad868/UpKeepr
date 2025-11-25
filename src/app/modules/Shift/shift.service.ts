@@ -248,6 +248,14 @@ const cancelShift = async (
         shift.createdById
       );
 
+      // Remove scheduled alerts since shift is being cancelled
+      try {
+        await removeShiftAlerts(shiftId);
+        console.log(`Removed shift alerts for cancelled shift ${shiftId}`);
+      } catch (error) {
+        console.error(`Failed to remove shift alerts for ${shiftId}:`, error);
+      }
+
       // Update shift: remove assignment and set back to OPEN
       const cancelledShift = await tx.shift.update({
         where: { id: shiftId },
@@ -255,6 +263,7 @@ const cancelShift = async (
           status: ShiftStatus.OPEN,
           assignedToId: null,
           filledSlots: 0,
+          alertsScheduled: false, // Reset alert scheduling flag
           description: reason
             ? `${
                 shift.description || ""
@@ -356,6 +365,14 @@ const cancelShift = async (
         });
       }
 
+      // Remove scheduled alerts since shift is being cancelled
+      try {
+        await removeShiftAlerts(shiftId);
+        console.log(`Removed shift alerts for cancelled shift ${shiftId}`);
+      } catch (error) {
+        console.error(`Failed to remove shift alerts for ${shiftId}:`, error);
+      }
+
       // Update shift status to CANCELLED
       const cancelledShift = await tx.shift.update({
         where: { id: shiftId },
@@ -363,6 +380,7 @@ const cancelShift = async (
           status: ShiftStatus.CANCELLED,
           assignedToId: null,
           filledSlots: 0,
+          alertsScheduled: false, // Reset alert scheduling flag
           description: reason
             ? `${
                 shift.description || ""
