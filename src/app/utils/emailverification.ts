@@ -98,12 +98,15 @@ export const html = (otp: number) => `
         <p>Use the verification code below to complete your action:</p>
         
         <div class="otp-container" style="margin: 25px 0; text-align: center;">
-          <div class="otp-code" style="display: inline-block; padding: 15px 30px; background-color: #f0f0f0; border: 1px dashed #cccccc; border-radius: 6px; font-family: 'Courier New', monospace; font-size: 32px; font-weight: bold; letter-spacing: 5px;">${otp}</div>
+          <div class="otp-code" style="display: inline-block; 
+          padding: 15px 30px; background-color: #f0f0f0; border: 1px dashed #cccccc;
+           border-radius: 6px; font-family: 'Courier New', monospace; font-size: 32px; font-weight: bold; letter-spacing: 5px;">${otp}</div>
         </div>
         
         <p>This code will expire in 10 minutes.</p>
         
-        <p><strong>Important:</strong> If you didn't request this code, please ignore this email or contact support if you have concerns.</p>
+        <p><strong>Important:</strong> If you didn't request this code,
+         please ignore this email or contact support if you have concerns.</p>
         
         <p>Best regards,<br>Your Company Team</p>
       </td>

@@ -233,36 +233,35 @@ const verifyOtp = async (payload: { email: string; otp: number }) => {
     config.jwt.jwt_secret as Secret,
     config.jwt.expires_in as string
   );
-  await sendEmail(
-    "👋 Welcome to HK Academy — Let’s Get Started!",
-    userData.email,
-    `
-    <div style="font-family: Arial, sans-serif; line-height: 1.6; max-width: 600px; margin: 0 auto; padding: 20px;">
-  <p style="margin-bottom:10px">Hello ${userData.name},</p>
-  <p>Welcome to <strong>HK Academy</strong>! 🎓</p>
-  <p>Your account has been created successfully, and you’re now part of our learning community.</p>
-  <p><strong>Here’s what you can do next:</strong></p>
-  <ul>
-    <li>Explore our <a href="https://hk-academy.com/courses" style="color: #007bff; text-decoration: none;">courses and resources</a> designed for engineers and professionals</li>
-    <li>Enroll in your first course and start learning right away</li>
-    <li>Track your progress and manage your learning journey from your <a href="https://hk-academy.com/user-dashboard" style="color: #007bff; text-decoration: none;">User Dashboard</a></li>
-  </ul>
-  <p style="text-align: center;">
-    <a href="https://hk-academy.com/user-dashboard" style="background-color: #007bff; color: #fff; padding: 10px 20px; text-decoration: none; border-radius: 5px; display: inline-block;">👉 Go to Dashboard</a>
-  </p>
-  <p>We’re committed to helping you grow your skills with practical, high-quality content.</p>
-  <p>If you have any questions, reach out at <a href="mailto:contact@hk-academy.com" style="color: #007bff; text-decoration: none;">contact@hk-academy.com</a> — I’d be happy to help.</p>
-  <p>Excited to have you on board 🚀</p>
-  <p style="margin-top:10px; margin-bottom:10px;">Kind regards,</p>
-  <p>Haris Kovacevic<br>Founder, HK Academy</p>
-  <p>
-    📧 <a href="mailto:contact@hk-academy.com" style="color: #007bff; text-decoration: none;">contact@hk-academy.com</a><br>
-    🌐 <a href="https://hk-academy.com" style="color: #007bff; text-decoration: none;">https://hk-academy.com</a>
-  </p>
-</div>
-    
-    `
-  );
+ await sendEmail(
+  "👋 Welcome to ShiftCover — Let's Get Started!",
+  userData.email,
+  `
+  <div style="font-family: Arial, sans-serif; line-height: 1.6; max-width: 600px; margin: 0 auto; padding: 20px;">
+    <p style="margin-bottom:10px;">Hello ${userData.name},</p>
+
+    <p>Welcome to <strong>ShiftCover</strong>! 🎉</p>
+    <p>Your account has been successfully created. We’re excited to have you join our platform.</p>
+
+    <p><strong>Here’s what you can do next:</strong></p>
+    <ul>
+      <li>Log in to your dashboard to manage your profile and settings</li>
+      <li>Explore features designed to simplify scheduling and shift management</li>
+      <li>Stay updated with notifications and team updates</li>
+    </ul>
+
+    <p>If you have any questions or need assistance, feel free to contact us at 
+      <a href="mailto:support@shiftcover.com" style="color: #007bff; text-decoration: none;">support@shiftcover.com</a>.
+    </p>
+
+    <p>We’re glad to have you with us and look forward to supporting your team’s workflow 🚀</p>
+
+    <p style="margin-top:10px; margin-bottom:10px;">Kind regards,</p>
+    <p>The ShiftCover Team</p>
+  </div>
+  `
+);
+
   return {
     message: "OTP verified successfully.",
     data: {
