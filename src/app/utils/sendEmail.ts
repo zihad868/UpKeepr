@@ -39,7 +39,7 @@ export const sendEmail = async (
     });
 
     const mailOptions = {
-      from: `"Rosen Vacations" <${adminEmail}>`,
+      from: `"Shift Cover" <${adminEmail}>`,
       to,
       subject,
       text: html.replace(/<[^>]+>/g, ""),
