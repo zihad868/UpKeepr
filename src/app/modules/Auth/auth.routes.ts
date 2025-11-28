@@ -13,7 +13,7 @@ router.post(
 );
 
 // user logout route
-router.post("/logout", AuthController.logoutUser);
+router.post("/logout", auth(), AuthController.logoutUser);
 
 router.get(
   "/profile",
@@ -42,6 +42,7 @@ router.put(
   auth(),
   AuthController.changePassword
 );
+
 
 
 

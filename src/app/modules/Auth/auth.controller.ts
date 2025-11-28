@@ -15,6 +15,12 @@ const loginUser = catchAsync(async (req: Request, res: Response) => {
   });
 });
 const logoutUser = catchAsync(async (req: Request, res: Response) => {
+  const userId = req.user.id; // auth middleware থেকে আসবে
+  const { fcmToken } = req.body; // client থেকে FCM token পাঠাবে
+
+  // FCM token remove করার জন্য service call
+  await AuthServices.logoutUser(userId, fcmToken);
+
   // Clear the token cookie
   res.clearCookie("token", {
     httpOnly: true,
@@ -24,7 +30,7 @@ const logoutUser = catchAsync(async (req: Request, res: Response) => {
 
   sendResponse(res, {
     statusCode: httpStatus.OK,
-    message: "User Successfully logged out",
+    message: "User successfully logged out",
     data: null,
   });
 });

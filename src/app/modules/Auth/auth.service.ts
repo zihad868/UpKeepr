@@ -506,6 +506,38 @@ const getManagerShift = async (userId: string) => {
 
   return shifts;
 };
+const logoutUser = async (userId: string, fcmToken?: string) => {
+  // Find the user
+  const user = await prisma.user.findUnique({
+    where: { id: userId },
+    select: { fcmTokens: true },
+  });
+
+  if (!user) {
+    throw new ApiError(httpStatus.NOT_FOUND, "User not found");
+  }
+
+  // If fcmToken is provided, remove only that specific token
+  let updatedTokens: string[] = user.fcmTokens;
+  
+  if (fcmToken) {
+    // Remove only the current device's FCM token
+    updatedTokens = user.fcmTokens.filter(token => token !== fcmToken);
+    console.log(`Removing FCM token for user ${userId}`);
+  }
+
+  // Update the user's FCM tokens in database
+  await prisma.user.update({
+    where: { id: userId },
+    data: {
+      fcmTokens: updatedTokens,
+    },
+  });
+
+  return {
+    message: "Logged out successfully",
+  };
+};
 
 export const AuthServices = {
   loginUser,
@@ -520,4 +552,5 @@ export const AuthServices = {
 
   getMyShifts,
   getManagerShift,
+  logoutUser,
 };
