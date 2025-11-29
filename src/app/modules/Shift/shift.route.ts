@@ -11,6 +11,12 @@ router.post(
   ShiftControllers.createShift
 );
 router.get("/", ShiftControllers.getAllShifts);
+router.get(
+  "/professional-assign-shifts",
+  auth(UserRole.PROFESSIONAL),
+  ShiftControllers.ProfessionalAssignShifts
+);
+
 router.get("/:id", ShiftControllers.getSingleShift);
 router.patch("/:id", auth(), ShiftControllers.updateShift);
 router.delete(

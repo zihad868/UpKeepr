@@ -432,7 +432,7 @@ const updateShiftStartTimeEndTime = async (id: string, payload: any) => {
   // Fetch user to check role
   const user = await prisma.user.findUnique({
     where: { id: userId },
-    select: { id: true, role: true }
+    select: { id: true, role: true },
   });
 
   if (!user) {
@@ -516,15 +516,22 @@ const updateShiftStartTimeEndTime = async (id: string, payload: any) => {
 
   // === CREATE ALERT NOTIFICATION IF MANAGER IS ACTING ON BEHALF ===
   if (isManager && !isAssignedProfessional && (startTime || endTime)) {
-    const actionType = startTime && endTime ? "started and ended" : startTime ? "started" : "ended";
-    
+    const actionType =
+      startTime && endTime
+        ? "started and ended"
+        : startTime
+        ? "started"
+        : "ended";
+
     await prisma.alertNotification.create({
       data: {
         managerId: userId,
         professionalId: existingShift.assignedToId!, // This should exist if we're updating time
         shiftId: id,
-        note: `Manager ${actionType} shift on behalf of professional. Start: ${startTime || existingShift.startTime}, End: ${endTime || existingShift.endTime}`
-      }
+        note: `Manager ${actionType} shift on behalf of professional. Start: ${
+          startTime || existingShift.startTime
+        }, End: ${endTime || existingShift.endTime}`,
+      },
     });
   }
 
@@ -662,6 +669,38 @@ const getMyShiftsByDate = async (createdById: string, dateStr: string) => {
   return shifts;
 };
 
+const ProfessionalAssignShifts = async (assignedToId: string, query: any) => {
+  const { page = 1, limit = 10, date } = query;
+
+  const whereConditions: any = {};
+
+  whereConditions.assignedToId = assignedToId;
+
+  const startOfDay = new Date(`${date}T00:00:00.000Z`);
+  const endOfDay = new Date(`${date}T23:59:59.999Z`);
+
+  if (date) {
+    whereConditions.date = {
+      gte: startOfDay,
+      lte: endOfDay,
+    };
+  }
+
+  const skip = (Number(page) - 1) * Number(limit);
+  const take = Number(limit);
+
+  const shifts = await prisma.shift.findMany({
+    where: whereConditions,
+    orderBy: {
+      startTime: "asc",
+    },
+    skip,
+    take,
+  });
+
+  return shifts;
+};
+
 export const ShiftServices = {
   createShift,
   getAllShifts,
@@ -672,4 +711,5 @@ export const ShiftServices = {
   shiftStartandEndTime,
   getMyShiftsByDate,
   cancelShift,
+  ProfessionalAssignShifts,
 };
