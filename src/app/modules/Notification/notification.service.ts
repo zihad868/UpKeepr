@@ -164,6 +164,81 @@ const alertNotification = async (
   }
 };
 
+const notifyToManager = async (
+  shiftId: string,
+  notificationType: string,
+  fcmTokens?: string[]
+) => {
+  console.log("notification");
+
+  if (!fcmTokens || fcmTokens.length === 0) {
+    console.log("Fcm token null or empty");
+    return {
+      message: "Fcm token null or empty",
+      shiftId,
+      notificationType,
+    };
+  }
+
+  const message = {
+    notification: {
+      title: "Shift Alert Notification",
+      body: `You have a ${notificationType} alert for shift ${shiftId}`,
+    },
+    data: {
+      shiftId: shiftId,
+      notificationType: notificationType,
+    },
+    android: {
+      notification: {
+        channelId: "default_channel",
+        sound: "notification_sound",
+      },
+    },
+    apns: {
+      payload: {
+        aps: {
+          sound: "notification_sound.aiff",
+        },
+      },
+    },
+    tokens: fcmTokens,
+  };
+
+  try {
+    const response = await admin.messaging().sendEachForMulticast(message);
+
+    console.log(`Successfully sent ${response.successCount} notifications`);
+    console.log(`Failed to send ${response.failureCount} notifications`);
+
+    // Log any failures
+    if (response.failureCount > 0) {
+      response.responses.forEach((resp, idx) => {
+        if (!resp.success) {
+          console.error(
+            `Failed to send to token ${fcmTokens[idx]}:`,
+            resp.error
+          );
+        }
+      });
+    }
+
+    return {
+      shiftId,
+      notificationType,
+      successCount: response.successCount,
+      failureCount: response.failureCount,
+    };
+  } catch (error) {
+    console.error("FCM send error:", error);
+    return {
+      shiftId,
+      notificationType,
+      error: error instanceof Error ? error.message : "Unknown error",
+    };
+  }
+};
+
 const getProfessionalNotifications = async (userId: string, query: any) => {
   const { page = 1, limit = 10 } = query;
 
@@ -251,7 +326,14 @@ const createAlertNotification = async (
     },
   });
 
-  return { notification };
+  // Send notification to manager
+  const response = await notifyToManager(
+    shiftId,
+    "SHIFT ISSUE",
+    manager.fcmTokens
+  );
+
+  return { notification, response };
 };
 
 const getDiscrepancyNotification = async (managerId: string, query: any) => {
