@@ -11,7 +11,11 @@ import { userService } from "../User/user.services";
 import { html } from "../../utils/emailverification";
 
 // user login
-const loginUser = async (payload: { email: string; password: string; fcmtoken: string }) => {
+const loginUser = async (payload: {
+  email: string;
+  password: string;
+  fcmtoken: string;
+}) => {
   const userData = await prisma.user.findUnique({
     where: { email: payload.email },
   });
@@ -30,7 +34,10 @@ const loginUser = async (payload: { email: string; password: string; fcmtoken: s
     );
   }
 
-  const isCorrectPassword = await bcrypt.compare(payload.password, userData.password);
+  const isCorrectPassword = await bcrypt.compare(
+    payload.password,
+    userData.password
+  );
   if (!isCorrectPassword) {
     throw new ApiError(httpStatus.BAD_REQUEST, "Password incorrect!");
   }
@@ -47,7 +54,7 @@ const loginUser = async (payload: { email: string; password: string; fcmtoken: s
   // -------------------------------------
   if (payload.fcmtoken) {
     const alreadyExists = userData.fcmTokens.includes(payload.fcmtoken);
-    console.log("==============already exists",alreadyExists);
+    console.log("==============already exists", alreadyExists);
 
     if (!alreadyExists) {
       await prisma.user.update({
@@ -91,10 +98,7 @@ const getMyProfile = async (userId: string) => {
     },
     include: {
       subscription: true,
-      
-
-    }
-    
+    },
   });
 
   return userProfile;
@@ -233,10 +237,10 @@ const verifyOtp = async (payload: { email: string; otp: number }) => {
     config.jwt.jwt_secret as Secret,
     config.jwt.expires_in as string
   );
- await sendEmail(
-  "👋 Welcome to ShiftCover — Let's Get Started!",
-  userData.email,
-  `
+  await sendEmail(
+    "👋 Welcome to ShiftCover — Let's Get Started!",
+    userData.email,
+    `
   <div style="font-family: Arial, sans-serif; line-height: 1.6; max-width: 600px; margin: 0 auto; padding: 20px;">
     <p style="margin-bottom:10px;">Hello ${userData.name},</p>
 
@@ -260,7 +264,7 @@ const verifyOtp = async (payload: { email: string; otp: number }) => {
     <p>The ShiftCover Team</p>
   </div>
   `
-);
+  );
 
   return {
     message: "OTP verified successfully.",
@@ -519,10 +523,10 @@ const logoutUser = async (userId: string, fcmToken?: string) => {
 
   // If fcmToken is provided, remove only that specific token
   let updatedTokens: string[] = user.fcmTokens;
-  
+
   if (fcmToken) {
     // Remove only the current device's FCM token
-    updatedTokens = user.fcmTokens.filter(token => token !== fcmToken);
+    updatedTokens = user.fcmTokens.filter((token) => token !== fcmToken);
     console.log(`Removing FCM token for user ${userId}`);
   }
 
@@ -539,6 +543,46 @@ const logoutUser = async (userId: string, fcmToken?: string) => {
   };
 };
 
+const toggleFcmToken = async (
+  userId: string,
+  fcmToken: string,
+  isSave: boolean
+) => {
+  // Find the user
+  const user = await prisma.user.findUnique({
+    where: { id: userId },
+    select: { fcmTokens: true },
+  });
+
+  if (!user) {
+    throw new ApiError(httpStatus.NOT_FOUND, "User not found");
+  }
+
+  let updatedTokens = [...user.fcmTokens];
+
+  // Remove FCM token
+  if (!isSave) {
+    updatedTokens = updatedTokens.filter((token) => token !== fcmToken);
+  }
+
+  // Add FCM token
+  if (isSave) {
+    // Prevent duplicate tokens
+    if (!updatedTokens.includes(fcmToken)) {
+      updatedTokens.push(fcmToken);
+    }
+  }
+
+  // Update user token list
+  const updatedUser = await prisma.user.update({
+    where: { id: userId },
+    data: { fcmTokens: updatedTokens },
+    select: { id: true, fcmTokens: true },
+  });
+
+  return { updatedUser, isSave };
+};
+
 export const AuthServices = {
   loginUser,
   getMyProfile,
@@ -553,4 +597,5 @@ export const AuthServices = {
   getMyShifts,
   getManagerShift,
   logoutUser,
+  toggleFcmToken,
 };

@@ -83,7 +83,6 @@ const changePassword = catchAsync(async (req: Request, res: Response) => {
   });
 });
 
-
 // ──────────────────────────────────────────────────────────────
 // NEW: Forgot Password → Send OTP
 // ──────────────────────────────────────────────────────────────
@@ -112,7 +111,8 @@ const verifyResetOtp = catchAsync(async (req: Request, res: Response) => {
 // NEW: Set New Password (after OTP verified)
 // ──────────────────────────────────────────────────────────────
 const setNewPassword = catchAsync(async (req: Request, res: Response) => {
-  const token = req.body.resetToken || req.headers.authorization?.split(" ")[1] || "";
+  const token =
+    req.body.resetToken || req.headers.authorization?.split(" ")[1] || "";
   const { password } = req.body;
 
   if (!token) {
@@ -131,18 +131,16 @@ const setNewPassword = catchAsync(async (req: Request, res: Response) => {
   });
 });
 const resetPassword = catchAsync(async (req: Request, res: Response) => {
-
   const token = req.headers.authorization || "";
 
   await AuthServices.resetPassword(token, req.body);
 
   sendResponse(res, {
-      statusCode: httpStatus.OK,
-      message: "Password Reset!",
-      data: null
-  })
+    statusCode: httpStatus.OK,
+    message: "Password Reset!",
+    data: null,
+  });
 });
-
 
 const resendOtp = catchAsync(async (req, res) => {
   const { email } = req.body;
@@ -163,7 +161,19 @@ const getManagerShift = catchAsync(async (req, res) => {
   });
 });
 
+const toggleFcmToken = catchAsync(async (req, res) => {
+  const userId = req.user.id;
 
+  const { fcmToken, isSave } = req.body;
+
+  const result = await AuthServices.toggleFcmToken(userId, fcmToken, isSave);
+
+  sendResponse(res, {
+    statusCode: httpStatus.OK,
+    message: `FCM token ${isSave ? "added" : "removed"} successfully`,
+    data: result,
+  });
+});
 
 export const AuthController = {
   loginUser,
@@ -178,5 +188,5 @@ export const AuthController = {
   resendOtp,
   getMyShifts,
   getManagerShift,
-  
+  toggleFcmToken,
 };
