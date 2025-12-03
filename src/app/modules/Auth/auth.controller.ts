@@ -175,6 +175,26 @@ const toggleFcmToken = catchAsync(async (req, res) => {
   });
 });
 
+const deleteMyAccount = catchAsync(async (req: Request, res: Response) => {
+  const userId = req.user.id;
+  const { password } = req.body; // Optional: require password confirmation
+
+  const result = await AuthServices.deleteMyAccount(userId, password);
+
+  // Clear cookie on successful deletion
+  res.clearCookie("token", {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "lax",
+  });
+
+  sendResponse(res, {
+    statusCode: httpStatus.OK,
+    message: "Account deleted successfully. We're sad to see you go!",
+    data: result,
+  });
+});
+
 export const AuthController = {
   loginUser,
   logoutUser,
@@ -189,4 +209,5 @@ export const AuthController = {
   getMyShifts,
   getManagerShift,
   toggleFcmToken,
+  deleteMyAccount,
 };

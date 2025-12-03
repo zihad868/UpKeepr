@@ -583,6 +583,24 @@ const toggleFcmToken = async (
   return { updatedUser, isSave };
 };
 
+const deleteMyAccount = async (userId: string, password?: string) => {
+  const user = await prisma.user.findUnique({ where: { id: userId } });
+  if (!user) throw new ApiError(httpStatus.NOT_FOUND, "User not found");
+
+  if (password) {
+    const valid = await bcrypt.compare(password, user.password);
+    if (!valid) throw new ApiError(httpStatus.UNAUTHORIZED, "Incorrect password");
+  }
+
+  await prisma.$transaction([
+    prisma.shiftRequest.deleteMany({ where: { userId } }),
+    prisma.notification.deleteMany({ where: { userId } }),
+    prisma.user.delete({ where: { id: userId } }),
+  ]);
+
+  return { success: true };
+};
+
 export const AuthServices = {
   loginUser,
   getMyProfile,
@@ -598,4 +616,5 @@ export const AuthServices = {
   getManagerShift,
   logoutUser,
   toggleFcmToken,
+  deleteMyAccount
 };

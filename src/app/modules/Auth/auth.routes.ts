@@ -36,5 +36,10 @@ router.post("/set-new-password", AuthController.setNewPassword);
 
 router.post("/reset-password", AuthController.resetPassword);
 router.post("/resend-otp", AuthController.resendOtp);
+router.delete(
+  "/delete-account",
+  auth(), // Must be logged in
+  AuthController.deleteMyAccount
+);
 
 export const AuthRoutes = router;
