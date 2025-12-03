@@ -41,5 +41,6 @@ router.delete(
   auth(), // Must be logged in
   AuthController.deleteMyAccount
 );
+// 
 
 export const AuthRoutes = router;
